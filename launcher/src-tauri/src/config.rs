@@ -205,9 +205,28 @@ pub struct Theme {
 
 impl Default for Theme {
     fn default() -> Self {
+        let colors = [
+            ("bg", "#000000"),
+            ("bg-elevated", "#080808"),
+            ("surface", "#111111"),
+            ("surface-hover", "#1d1d1d"),
+            ("border", "#2c2c2c"),
+            ("border-strong", "#6b3fa8"),
+            ("fg", "#ffffff"),
+            ("fg-muted", "#c2c2c2"),
+            ("fg-subtle", "#808080"),
+            ("accent", "#a855f7"),
+            ("accent-fg", "#ffffff"),
+            ("ok", "#e9d5ff"),
+            ("warn", "#c4b5fd"),
+            ("danger", "#f472b6"),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
         Self {
-            preset: "ember".into(),
-            colors: Default::default(),
+            preset: "obsidian".into(),
+            colors,
         }
     }
 }

@@ -530,7 +530,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'palette-reset': {
       const activePreset = detectActivePreset(state.config.theme)
       const custom = hasCustomTokenOverrides(state.config.theme)
-      state.config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('ember')
+      state.config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('obsidian')
       applyThemeToDocument(state.config.theme)
       drawPaletteDrawer()
       updatePaletteTrigger()
@@ -697,9 +697,9 @@ function mountShell(): void {
 
       <div class="shell">
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
-          <div class="wordmark" data-tauri-drag-region aria-label="VODKA ${tx('by skuza')}">
+          <div class="wordmark" data-tauri-drag-region aria-label="VODKA edited by NULLSQL">
             <span class="wordmark-name" data-tauri-drag-region>VODKA</span>
-            <span class="wordmark-by" data-tauri-drag-region>${tx('by skuza')}</span>
+            <span class="wordmark-by" data-tauri-drag-region>edited by NULLSQL</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${Object.entries(pages).map(

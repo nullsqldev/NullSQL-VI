@@ -1,4 +1,4 @@
-import type { BackendPresetId, PresetId, Theme, Values } from './types'
+import type { PresetId, Theme } from './types'
 
 export interface ThemeTokenMeta {
   key: string
@@ -8,7 +8,7 @@ export interface ThemeTokenMeta {
 
 export interface PalettePreset {
   id: PresetId
-  backendPreset: BackendPresetId
+  backendPreset: 'obsidian'
   name: string
   tagline: string
   scheme: 'dark' | 'light'
@@ -34,144 +34,31 @@ export const THEME_TOKENS: ThemeTokenMeta[] = [
 
 export const CORE_TOKEN_KEYS = ['bg', 'surface', 'fg', 'accent'] as const
 
+const NULLSQL_TOKENS: Record<string, string> = {
+  bg: '#000000',
+  'bg-elevated': '#080808',
+  surface: '#111111',
+  'surface-hover': '#1d1d1d',
+  border: '#2c2c2c',
+  'border-strong': '#6b3fa8',
+  fg: '#ffffff',
+  'fg-muted': '#c2c2c2',
+  'fg-subtle': '#808080',
+  accent: '#a855f7',
+  'accent-fg': '#ffffff',
+  ok: '#e9d5ff',
+  warn: '#c4b5fd',
+  danger: '#f472b6',
+}
+
 export const PALETTE_PRESETS: PalettePreset[] = [
   {
-    id: 'ember',
-    backendPreset: 'ember',
-    name: 'Ember',
-    tagline: 'Dark volcanic charcoal & orange',
-    scheme: 'dark',
-    tokens: {
-      bg: '#0c0b0a',
-      'bg-elevated': '#141210',
-      surface: '#1c1917',
-      'surface-hover': '#26221f',
-      border: '#2a2522',
-      'border-strong': '#433b35',
-      fg: '#f5f2ee',
-      'fg-muted': '#a89f96',
-      'fg-subtle': '#736a62',
-      accent: '#f97316',
-      'accent-fg': '#140900',
-      ok: '#4ade80',
-      warn: '#fbbf24',
-      danger: '#f87171',
-    },
-  },
-  {
-    id: 'obsidian',
+    id: 'obsidian' as PresetId,
     backendPreset: 'obsidian',
-    name: 'Obsidian',
-    tagline: 'Deep matte black',
+    name: 'NullSQL',
+    tagline: 'Black, white & violet',
     scheme: 'dark',
-    tokens: {
-      bg: '#0c0c0c',
-      'bg-elevated': '#121212',
-      surface: '#181818',
-      'surface-hover': '#222222',
-      border: '#262626',
-      'border-strong': '#3e3e3e',
-      fg: '#f2f2f2',
-      'fg-muted': '#a3a3a3',
-      'fg-subtle': '#6e6e6e',
-      accent: '#f5f5f5',
-      'accent-fg': '#0c0c0c',
-      ok: '#7fa68a',
-      warn: '#bfa06c',
-      danger: '#bf7575',
-    },
-  },
-  {
-    id: 'paper',
-    backendPreset: 'paper',
-    name: 'Paper',
-    tagline: 'Warm editorial white',
-    scheme: 'light',
-    tokens: {
-      bg: '#f7f6f3',
-      'bg-elevated': '#fdfdfc',
-      surface: '#efede8',
-      'surface-hover': '#e5e2db',
-      border: '#dedbd4',
-      'border-strong': '#b5b0a6',
-      fg: '#141413',
-      'fg-muted': '#52504c',
-      'fg-subtle': '#827f78',
-      accent: '#141413',
-      'accent-fg': '#fdfdfc',
-      ok: '#3f6b4b',
-      warn: '#7e5b20',
-      danger: '#943d3d',
-    },
-  },
-  {
-    id: 'zinc',
-    backendPreset: 'zinc',
-    name: 'Zinc',
-    tagline: 'Cool neutral dark',
-    scheme: 'dark',
-    tokens: {
-      bg: '#18181b',
-      'bg-elevated': '#1f1f23',
-      surface: '#27272c',
-      'surface-hover': '#313138',
-      border: '#32323a',
-      'border-strong': '#4d4d59',
-      fg: '#f4f4f6',
-      'fg-muted': '#a1a1aa',
-      'fg-subtle': '#71717a',
-      accent: '#f4f4f6',
-      'accent-fg': '#18181b',
-      ok: '#7ea68d',
-      warn: '#c2a46e',
-      danger: '#c67d81',
-    },
-  },
-  {
-    id: 'chalk',
-    backendPreset: 'chalk',
-    name: 'Chalk',
-    tagline: 'Crisp studio gray',
-    scheme: 'light',
-    tokens: {
-      bg: '#e6e6e4',
-      'bg-elevated': '#f0f0ee',
-      surface: '#dcdcd9',
-      'surface-hover': '#d0d0cc',
-      border: '#c4c4c0',
-      'border-strong': '#92928d',
-      fg: '#171717',
-      'fg-muted': '#4a4a48',
-      'fg-subtle': '#72726f',
-      accent: '#1a1a1a',
-      'accent-fg': '#f5f5f3',
-      ok: '#386144',
-      warn: '#755318',
-      danger: '#8c3838',
-    },
-  },
-  {
-    id: 'ink',
-    backendPreset: 'obsidian',
-    name: 'Ink',
-    tagline: 'Pure high-contrast B&W',
-    scheme: 'dark',
-    tokens: {
-      bg: '#000000',
-      'bg-elevated': '#080808',
-      surface: '#111111',
-      'surface-hover': '#1d1d1d',
-      border: '#2c2c2c',
-      'border-strong': '#686868',
-      fg: '#ffffff',
-      'fg-muted': '#c2c2c2',
-      'fg-subtle': '#808080',
-      accent: '#ffffff',
-      'accent-fg': '#000000',
-      ok: '#ffffff',
-      warn: '#b8b8b8',
-      danger: '#ffffff',
-    },
+    tokens: { ...NULLSQL_TOKENS },
   },
 ]
 
@@ -185,53 +72,27 @@ export function normalizeHex(value: string): string {
   return value.trim().toLowerCase()
 }
 
-export function getPreset(id: PresetId): PalettePreset {
-  return PALETTE_PRESETS.find(preset => preset.id === id) ?? PALETTE_PRESETS[0]
+export function getPreset(_id?: PresetId): PalettePreset {
+  return PALETTE_PRESETS[0]
 }
 
-const INK_PRESET = getPreset('ink')
-
-function matchesPresetColors(colors: Values, preset: PalettePreset): boolean {
-  return THEME_TOKENS.every(({ key }) => {
-    const actual = colors[key]
-    return typeof actual === 'string' && actual.toLowerCase() === preset.tokens[key].toLowerCase()
-  })
-}
-
-export function detectActivePreset(theme: Theme): PresetId {
-  if (theme.preset === 'obsidian' && matchesPresetColors(theme.colors, INK_PRESET)) {
-    return 'ink'
-  }
-  const found = PALETTE_PRESETS.find(
-    preset => preset.id !== 'ink' && preset.backendPreset === theme.preset,
-  )
-  return found ? found.id : 'ember'
+export function detectActivePreset(_theme?: Theme): PresetId {
+  return PALETTE_PRESETS[0].id
 }
 
 export function hasCustomTokenOverrides(theme: Theme): boolean {
-  const active = detectActivePreset(theme)
-  if (active === 'ink') return false
   return Object.keys(theme.colors).length > 0
 }
 
-export function buildThemeForPreset(id: PresetId): Theme {
-  const preset = getPreset(id)
-  if (id === 'ink') {
-    return {
-      preset: preset.backendPreset,
-      colors: { ...preset.tokens },
-    }
-  }
+export function buildThemeForPreset(_id?: PresetId): Theme {
   return {
-    preset: preset.backendPreset,
+    preset: 'obsidian',
     colors: {},
   }
 }
 
 export function resolveEffectiveTokens(theme: Theme): Record<string, string> {
-  const active = detectActivePreset(theme)
-  const base = getPreset(active).tokens
-  const resolved: Record<string, string> = { ...base }
+  const resolved: Record<string, string> = { ...NULLSQL_TOKENS }
   for (const { key } of THEME_TOKENS) {
     const override = theme.colors[key]
     if (override && isValidHex(override)) {
@@ -252,15 +113,11 @@ export function contrastInkForHex(hex: string): string {
 
 export function applyThemeToDocument(theme: Theme): void {
   const root = document.documentElement
-  const active = detectActivePreset(theme)
-  root.dataset.theme = active
-  const resolved = resolveEffectiveTokens(theme)
+  root.dataset.theme = 'nullsql'
   for (const { key } of THEME_TOKENS) {
     const custom = theme.colors[key]
     if (custom && isValidHex(custom)) {
       root.style.setProperty('--' + key, normalizeHex(custom))
-    } else if (active === 'ink') {
-      root.style.setProperty('--' + key, resolved[key])
     } else {
       root.style.removeProperty('--' + key)
     }
@@ -268,8 +125,12 @@ export function applyThemeToDocument(theme: Theme): void {
 }
 
 export function formatCssTokensSnippet(theme: Theme): string {
-  const active = getPreset(detectActivePreset(theme))
+  const active = getPreset()
   const resolved = resolveEffectiveTokens(theme)
   const lines = THEME_TOKENS.map(({ key }) => `  --${key}: ${resolved[key]};`)
   return `/* VODKA Launcher — ${active.name} Palette */\n:root {\n  color-scheme: ${active.scheme};\n${lines.join('\n')}\n}\n`
+}
+
+export function themeToCss(theme: Theme): string {
+  return formatCssTokensSnippet(theme)
 }

@@ -370,6 +370,22 @@ impl OverlayPalette {
         danger: [0x8c, 0x38, 0x38],
     };
 
+
+    const NULLSQL: Self = Self {
+        bg: [0x00, 0x00, 0x00],
+        bg_elevated: [0x0a, 0x00, 0x12],
+        surface: [0x12, 0x00, 0x1e],
+        surface_hover: [0x1c, 0x00, 0x2a],
+        border: [0x2e, 0x1a, 0x45],
+        border_strong: [0x6b, 0x3f, 0xa8],
+        fg: [0xff, 0xff, 0xff],
+        fg_muted: [0xd4, 0xc4, 0xe8],
+        fg_subtle: [0x9a, 0x7a, 0xb8],
+        accent: [0xa8, 0x55, 0xf7],
+        ok: [0xe9, 0xd5, 0xff],
+        warn: [0xc4, 0xb5, 0xfd],
+        danger: [0xf4, 0x72, 0xb6],
+    };
     const INK: Self = Self {
         bg: [0x00, 0x00, 0x00],
         bg_elevated: [0x08, 0x08, 0x08],
@@ -394,6 +410,7 @@ impl OverlayPalette {
             "zinc" => Some(Self::ZINC),
             "chalk" => Some(Self::CHALK),
             "ink" => Some(Self::INK),
+            "nullsql" => Some(Self::NULLSQL),
             _ => None,
         }
     }
