@@ -66,7 +66,7 @@ function drawUpdateUi(): void {
   const close = document.querySelector<HTMLButtonElement>('[data-action="win-close"]')
   if (close) close.disabled = updateLocksClose()
   const info = state.updateInfo
-  const available = state.boot.platform?.updateMode !== 'manual' && info?.updateAvailable ? info : null
+  const available = false && info?.updateAvailable ? info : null
   const version = state.boot.appVersion
   const rail = el<HTMLButtonElement>('rail-update-btn')
   if (rail) {
