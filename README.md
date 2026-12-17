@@ -16,6 +16,7 @@ Pick the zip for the version you want.
 
 ## Requirements
 
-Same as upstream Vodka (Windows x64, RTX / Radeon, own game copy).
+- A normal Vodka install already set up (we only replace `vodka.exe` and `vodka-launcher.exe`)
+- Same as upstream Vodka (Windows x64, RTX / Radeon, own game copy)
 
 Based on [skuza-oss/vodka](https://github.com/skuza-oss/vodka).
