@@ -276,12 +276,14 @@ function frameGenerationOptions(): SegmentedOption[] {
   const gen = settingValue('frame_generator')
   const xessNonIntel = gen === 'xess' && !isIntelGpu()
   const fsrOnly2x = gen === 'fsr' || (!isNvidiaGpu() && gen === 'default')
+  // 5×–7× need DLSS + MFG Unlocker (NVIDIA). Keep them available on the Play page for NullSQL.
   if (!xessNonIntel && !fsrOnly2x) return segmentedTitleControls.frame_generation
   const reason = fsrOnly2x
     ? 'FSR Frame Generation supports 2× only.'
-    : 'Intel XeSS Frame Generation runs at 2× on NVIDIA/AMD GPUs (3×/4× require Intel Arc).'
+    : 'Intel XeSS Frame Generation runs at 2× on NVIDIA/AMD GPUs (3×+ require Intel Arc or DLSS).'
+  const high = new Set(['3x', '4x', '5x', '6x', '7x'])
   return segmentedTitleControls.frame_generation.map(opt =>
-    opt.value === '3x' || opt.value === '4x' ? { ...opt, disabled: true, title: reason } : opt,
+    high.has(opt.value) ? { ...opt, disabled: true, title: reason } : opt,
   )
 }
 
@@ -1312,7 +1314,9 @@ function renderQuickGraphicsInner(): string {
           ? t('Intel XeSS runs at 2× on NVIDIA/AMD (3×/4× require Intel Arc).')
           : !fgOff && gen === 'fsr'
             ? t('AMD FSR inserts 1 generated frame (2×) on any GPU.')
-            : t('Adds extra frames for smoother motion.'),
+            : fg === '5x' || fg === '6x' || fg === '7x'
+              ? t('Experimental: 5× to 7× go through the MFG Unlocker. Watch VRAM and real FPS in F9; if the driver refuses, it steps down on its own.')
+              : t('Adds extra frames for smoother motion.'),
         renderSegmentedHtml('setting', 'frame_generation', fg, frameGenerationOptions()) +
           renderSegmentedHtml('setting', 'frame_generator', gen, segmentedTitleControls.frame_generator, fgOff),
       )}
@@ -2002,22 +2006,7 @@ function commitCapturedKey(token: string): void {
 }
 
 function renderAppearanceSection(): string {
-  const active = detectActivePreset(config.theme)
-  const custom = hasCustomTokenOverrides(config.theme)
-  const preset = getPreset(active)
-  const resolved = resolveEffectiveTokens(config.theme)
-  const chips = PALETTE_PRESETS.map(p => {
-    const pressed = p.id === active && !custom
-    return `<button type="button" class="theme-chip" data-preset="${p.id}" aria-pressed="${pressed}" title="${tx(p.tagline)}">
-      <span class="theme-chip-dots" aria-hidden="true">
-        <span style="background:${p.tokens.bg}"></span>
-        <span style="background:${p.tokens.surface}"></span>
-        <span style="background:${p.tokens.accent}"></span>
-      </span>
-      <span>${tx(p.name)}</span>
-    </button>`
-  }).join('')
-
+  const resolved = resolveEffectiveTokens()
   const currentLang = config.language
   const langSelectHtml = `
     <div class="select-wrap">
@@ -2054,27 +2043,19 @@ function renderAppearanceSection(): string {
             <div class="setting-label-row">
               <span class="setting-label">${esc(t('Color Theme'))}</span>
             </div>
-            <p class="setting-desc">${esc(t('Changes colors in the launcher and game overlays.'))}</p>
+            <p class="setting-desc">${esc(t('NullSQL theme (black, white & violet). Fixed for this build.'))}</p>
           </div>
           <div class="setting-control-cell">
-            <div class="theme-presets-inline" role="group" aria-label="${tx('Color Theme')}">${chips}</div>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <div class="setting-label-row">
-              <span class="setting-label">${esc(t('Palette Studio'))}</span>
+            <div class="theme-presets-inline" role="group" aria-label="${tx('Color Theme')}">
+              <button type="button" class="theme-chip" data-preset="nullsql" aria-pressed="true" disabled title="${tx('Black, white & violet')}">
+                <span class="theme-chip-dots" aria-hidden="true">
+                  <span style="background:${resolved.bg}"></span>
+                  <span style="background:${resolved.surface}"></span>
+                  <span style="background:${resolved.accent}"></span>
+                </span>
+                <span>NullSQL</span>
+              </button>
             </div>
-            <p class="setting-desc">${esc(t('Customize individual colors.'))}</p>
-          </div>
-          <div class="setting-control-cell">
-            <button type="button" class="palette-trigger" id="palette-trigger"
-              data-action="open-palette" aria-haspopup="dialog" aria-expanded="${paletteOpen}" aria-controls="palette-drawer">
-              <span class="swatch-trio" id="palette-trigger-swatches" aria-hidden="true">
-                ${[resolved.bg, resolved.surface, resolved.accent].map(c => `<span class="swatch-dot" style="background:${c}"></span>`).join('')}
-              </span>
-              <span id="palette-trigger-name">${esc(custom ? t('{0} (Custom)', t(preset.name)) : t(preset.name))}</span>
-            </button>
           </div>
         </div>
       </div>
@@ -2914,18 +2895,13 @@ function drawPaletteDrawer(): void {
 
   if (resetBtn) {
     resetBtn.textContent = custom ? t('Reset Overrides') : t('Reset Default')
-    resetBtn.disabled = !custom && activePreset === 'ember'
+    resetBtn.disabled = true
   }
 }
 
 function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccent = false): void {
   const normalized = normalizeHex(hexValue)
   if (!isValidHex(normalized)) return
-
-  if (detectActivePreset(config.theme) === 'ink') {
-    const inkTokens = getPreset('ink').tokens
-    config.theme.colors = { ...inkTokens, ...config.theme.colors }
-  }
 
   config.theme.colors[tokenKey] = normalized
 
@@ -2957,8 +2933,8 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   }
   const resetBtn = el<HTMLButtonElement>('palette-reset-btn')
   if (resetBtn) {
-    resetBtn.textContent = custom ? t('Reset Overrides') : t('Reset Default')
-    resetBtn.disabled = !custom && activePreset === 'ember'
+    resetBtn.textContent = t('Reset Default')
+    resetBtn.disabled = true
   }
 
   scheduleColorSave()
@@ -2994,6 +2970,7 @@ function renderPane(): void {
     case 'Runtimes':
       replaceContent(pane, renderRuntimes())
       drawRuntimeProgress()
+      break
       break
     case 'Console':
       pane.innerHTML = renderConsole()
@@ -3466,6 +3443,140 @@ function handleLaunchInput(target: HTMLInputElement | HTMLSelectElement, key: ke
   setLaunchOptionValue(key, value)
 }
 
+/* Performance test: one switch that applies a faster DLSS profile and, when turned off, puts back
+ * exactly what the user had (their values, or "default" for a setting that was never set). */
+const PERF_TEST_STORE = 'vodka.perfTest'
+const PERF_TEST_KEYS = [
+  'upscaler', 'upscaler_mode', 'frame_generation', 'frame_generator', 'reflex',
+  'texture_detail', 'draw_scale', 'crowd_density', 'traffic_density',
+] as const
+// Lighter on the CPU and on 8 GB cards, without visible damage: 1 texture level down, 80% draw distance, 75% crowds and traffic.
+const PERF_TEST_LIGHT: Record<string, string> = {
+  texture_detail: '1 level down',
+  draw_scale: '80%',
+  crowd_density: '75%',
+  traffic_density: '75%',
+}
+
+// Levels: 1 = fastest (the original test), 2 and 3 = better picture, still tuned for an 8 GB card.
+type PerfLevel = 1 | 2 | 3 | 4 | 5
+const PERF_LEVELS: Record<PerfLevel, { nvidia: Record<string, string>; other: Record<string, string>; light: Record<string, string> }> = {
+  1: {
+    nvidia: { upscaler: 'dlss', upscaler_mode: 'balanced', frame_generation: '3x', frame_generator: 'dlss', reflex: 'on' },
+    other: { upscaler: 'fsr', upscaler_mode: 'balanced', frame_generation: '2x', frame_generator: 'fsr' },
+    light: PERF_TEST_LIGHT,
+  },
+  2: {
+    nvidia: { upscaler: 'dlss', upscaler_mode: 'quality', frame_generation: '3x', frame_generator: 'dlss', reflex: 'on' },
+    other: { upscaler: 'fsr', upscaler_mode: 'quality', frame_generation: '2x', frame_generator: 'fsr' },
+    light: { texture_detail: 'full', draw_scale: '90%', crowd_density: '85%', traffic_density: '85%' },
+  },
+  3: {
+    nvidia: { upscaler: 'dlss', upscaler_mode: 'quality', frame_generation: '2x', frame_generator: 'dlss', reflex: 'on' },
+    other: { upscaler: 'fsr', upscaler_mode: 'quality', frame_generation: '2x', frame_generator: 'fsr' },
+    light: { texture_detail: 'full', draw_scale: '100%', crowd_density: '100%', traffic_density: '100%' },
+  },
+  // Same light world as test 1 (textures 1 level down, 80% distance, 75% crowds), sharper upscaling.
+  4: {
+    nvidia: { upscaler: 'dlss', upscaler_mode: 'quality', frame_generation: '3x', frame_generator: 'dlss', reflex: 'on' },
+    other: { upscaler: 'fsr', upscaler_mode: 'quality', frame_generation: '2x', frame_generator: 'fsr' },
+    light: PERF_TEST_LIGHT,
+  },
+  5: {
+    nvidia: { upscaler: 'dlss', upscaler_mode: 'quality', frame_generation: '2x', frame_generator: 'dlss', reflex: 'on' },
+    other: { upscaler: 'fsr', upscaler_mode: 'quality', frame_generation: '2x', frame_generator: 'fsr' },
+    light: PERF_TEST_LIGHT,
+  },
+}
+const PERF_LEVEL_HINT: Record<PerfLevel, string> = {
+  1: 'On: DLSS Balanced + frame generation 3× + Reflex, lighter textures, draw distance and crowds. Turn off to restore your settings.',
+  2: 'On: DLSS Quality + frame generation 3× + Reflex, full textures, draw distance 90%, crowds 85%. Turn off to restore your settings.',
+  3: 'On: DLSS Quality + frame generation 2× + Reflex, full textures, full draw distance and crowds. Turn off to restore your settings.',
+  4: 'On: DLSS Quality + frame generation 3× + Reflex, textures 1 level down, draw distance 80%, crowds and traffic 75%. Turn off to restore your settings.',
+  5: 'On: DLSS Quality + frame generation 2× + Reflex, textures 1 level down, draw distance 80%, crowds and traffic 75%. Turn off to restore your settings.',
+}
+const PERF_LEVEL_OFF_HINT: Record<PerfLevel, string> = {
+  1: 'Applies a faster DLSS profile. Turning it off restores your current settings.',
+  2: 'Better picture than test 1 (DLSS Quality, full textures) while keeping good FPS. Turning it off restores your settings.',
+  3: 'Best picture (DLSS Quality, frame generation 2×, nothing reduced) for a fair FPS. Turning it off restores your settings.',
+  4: 'Light world of test 1 (textures 1 level down, 80%, 75%) with DLSS Quality for a sharper picture. Turning it off restores your settings.',
+  5: 'Light world of test 1 with DLSS Quality and frame generation 2× for fewer artifacts. Turning it off restores your settings.',
+}
+
+interface PerfTestState {
+  on: boolean
+  level?: PerfLevel
+  settings: Record<string, string>
+  mfg: boolean
+}
+
+function readPerfTest(): PerfTestState | null {
+  try {
+    const raw = window.localStorage.getItem(PERF_TEST_STORE)
+    return raw ? (JSON.parse(raw) as PerfTestState) : null
+  } catch {
+    return null
+  }
+}
+
+function writePerfTest(state: PerfTestState | null): void {
+  try {
+    if (state) window.localStorage.setItem(PERF_TEST_STORE, JSON.stringify(state))
+    else window.localStorage.removeItem(PERF_TEST_STORE)
+  } catch {
+    /* storage unavailable: the switch still works for this session */
+  }
+}
+
+function perfTestOn(level: PerfLevel = 1): boolean {
+  const saved = readPerfTest()
+  return saved?.on === true && (saved.level ?? 1) === level
+}
+
+function setPerfTest(enable: boolean, level: PerfLevel = 1): void {
+  const saved = readPerfTest()
+  if (enable) {
+    const nvidia = isNvidiaGpu()
+    // Keep the first snapshot if the switch was already on, so a repeat never overwrites the user's own values.
+    const snapshot: PerfTestState = saved?.on
+      ? saved
+      : {
+          on: true,
+          settings: Object.fromEntries(PERF_TEST_KEYS.map(key => [key, settingValue(key)])),
+          mfg: config.launch.useMfgUnlocker,
+        }
+    writePerfTest({ ...snapshot, on: true, level })
+    const spec = PERF_LEVELS[level]
+    const profile: Record<string, string> = { ...(nvidia ? spec.nvidia : spec.other), ...spec.light }
+    if (nvidia && !config.launch.useMfgUnlocker) {
+      config.launch.useMfgUnlocker = true
+      void saveConfig(t('MFG-Unlocker: On')).catch(() => undefined)
+    }
+    for (const [key, value] of Object.entries(profile)) {
+      pendingSettingWrites[key] = value
+      values[key] = value
+    }
+    void flushSettingWrites(t('Performance test: On'))
+  } else if (saved) {
+    for (const key of PERF_TEST_KEYS) {
+      const before = saved.settings[key] ?? 'default'
+      pendingSettingWrites[key] = before
+      if (before === 'default') delete values[key]
+      else values[key] = before
+    }
+    if (config.launch.useMfgUnlocker !== saved.mfg) {
+      config.launch.useMfgUnlocker = saved.mfg
+      void saveConfig(t('MFG-Unlocker: {0}', saved.mfg ? t('On') : t('Off'))).catch(() => undefined)
+    }
+    writePerfTest(null)
+    void flushSettingWrites(t('Performance test: Off'))
+  } else {
+    writePerfTest(null)
+  }
+  updateQuickGraphics()
+  refreshSettingsViewPreservingFocus()
+}
+
 function applyBestPreset(): void {
   const nvidia = isNvidiaGpu()
   if (nvidia) {
@@ -3896,7 +4007,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'palette-reset': {
       const activePreset = detectActivePreset(config.theme)
       const custom = hasCustomTokenOverrides(config.theme)
-      config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('ember')
+      config.theme = custom ? buildThemeForPreset(activePreset) : buildThemeForPreset('nullsql')
       applyThemeToDocument(config.theme)
       drawPaletteDrawer()
       updatePaletteTrigger()
@@ -4101,14 +4212,11 @@ function drawUpdateUi(): void {
   const railBtn = el<HTMLButtonElement>('rail-update-btn')
   if (railBtn) {
     railBtn.disabled = updateChecking || updateInstalling
-    railBtn.classList.toggle('has-update', Boolean(updateInfo?.updateAvailable))
+    railBtn.classList.toggle('has-update', false)
     if (updateInstalling) {
       railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Updating…')}</span>`
     } else if (updateChecking) {
       railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span><span class="rail-update-label">${tx('Checking…')}</span>`
-    } else if (updateInfo?.updateAvailable) {
-      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Update v{0}', updateInfo.latestVersion)}</span>`
-      railBtn.title = t('VODKA v{0} is available — click to install', updateInfo.latestVersion)
     } else {
       railBtn.innerHTML = `<span class="rail-update-ver">v${esc(version)}</span><span class="rail-update-label">${tx('Check updates')}</span>`
       railBtn.title = t('VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)', version)
@@ -4117,7 +4225,7 @@ function drawUpdateUi(): void {
 
   const banner = el('update-banner')
   if (!banner) return
-  const show = updateInstalling || (Boolean(updateInfo?.updateAvailable) && !updateDismissed)
+  const show = updateInstalling
   banner.hidden = !show
   if (!show) return
 
@@ -4430,6 +4538,8 @@ function wireEvents(): void {
       void changeLanguage(target.value).catch(error => setNotice(error, true))
     } else if (target.dataset.path) {
       void changePath(target.dataset.path as keyof Paths | 'mfgUnlocker', target.value.trim())
+    } else if (target.dataset.perfTest && target instanceof HTMLInputElement) {
+      setPerfTest(target.checked, (Number(target.dataset.perfTest.slice(-1)) || 1) as PerfLevel)
     } else if (target.dataset.titleSwitch && target instanceof HTMLInputElement) {
       const key = target.dataset.titleSwitch
       const off = titleSwitchOff[key]
@@ -4765,9 +4875,9 @@ function mountShell(): void {
 
       <div class="shell">
         <aside class="rail" aria-label="${tx('Launcher navigation')}">
-          <div class="wordmark" data-tauri-drag-region aria-label="VODKA ${tx('by skuza')}">
+          <div class="wordmark" data-tauri-drag-region aria-label="VODKA edited by NULLSQL">
             <span class="wordmark-name" data-tauri-drag-region>VODKA</span>
-            <span class="wordmark-by" data-tauri-drag-region>${tx('by skuza')}</span>
+            <span class="wordmark-by" data-tauri-drag-region>edited by NULLSQL</span>
           </div>
           <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
             ${TABS.map(
@@ -4872,8 +4982,12 @@ async function changeLanguage(value: string): Promise<void> {
 async function main(): Promise<void> {
   boot = await invoke<Bootstrap>('bootstrap')
   config = boot.config
+  // NullSQL build: lock palette (black / white / violet) for launcher + in-game overlays.
+  config.theme = buildThemeForPreset('nullsql')
   await setLanguage(config.language, boot.systemLanguage).catch(() => setLanguage('en', null))
   mountShell()
+  applyThemeToDocument(config.theme)
+  void saveConfig().catch(() => undefined)
   definitions = new Map(boot.definitions.map(def => [def.key, def]))
 
   await Promise.all([
@@ -4949,9 +5063,6 @@ async function main(): Promise<void> {
     void refreshRuntimes(false)
   }
   drawUpdateUi()
-  window.setTimeout(() => {
-    void checkForUpdates(false)
-  }, 1200)
 
   // Keep the Play checklist visible while recommendations load in the background.
   void refreshSetup()

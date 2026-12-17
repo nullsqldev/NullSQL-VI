@@ -463,8 +463,10 @@ fn menu_input(pad: PadState, mut keys: Vec<KeyState>) -> (PadState, Vec<KeyState
     mnk::MENU_OPEN.store(taken, Ordering::Relaxed);
     mnk::update_pad_cursor(pad.pressed(), !raw_vks.is_empty());
     let holding = larp_gpu::pipeline::holding_input();
-    larp_gpu::framewarp::set_menu_locked(taken || holding);
-    if taken {
+    // The NullSQL trainer's menu has the keyboard, mouse and pad while it is open: the game sees no input.
+    let trainer = mnk::trainer_menu_open();
+    larp_gpu::framewarp::set_menu_locked(taken || holding || trainer);
+    if taken || trainer {
         (PadState::default(), Vec::new())
     } else {
         if !holding {

@@ -268,7 +268,52 @@ pub(crate) fn force_on_foot_mode() -> bool {
 }
 
 pub(crate) fn user_unlocked() -> bool {
-    USER_UNLOCKED.load(Relaxed)
+    USER_UNLOCKED.load(Relaxed) || trainer_menu_open()
+}
+
+/// The NullSQL trainer's menu is open and wants the mouse: a small shared block the trainer plug-in writes
+/// (a named mapping: open flag, wheel counter, tick-count heartbeat). While it is open the cursor is free
+/// like after F6, the arrow shows, and the buttons and wheel are the menu's, not the game's. A heartbeat older than
+/// 1.5 s counts as closed, so a trainer that stopped cannot leave the mouse stuck.
+fn trainer_block() -> Option<*mut u32> {
+    use windows_sys::Win32::System::Memory::{CreateFileMappingW, FILE_MAP_ALL_ACCESS, MapViewOfFile, PAGE_READWRITE};
+    static BLOCK: OnceLock<usize> = OnceLock::new();
+    let at = *BLOCK.get_or_init(|| {
+        let name: Vec<u16> = "Local\\NullSQL.Mouse\0".encode_utf16().collect();
+        // SAFETY: a named 16-byte mapping, created or opened; the view lives for the process.
+        unsafe {
+            let h = CreateFileMappingW(windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE, std::ptr::null(), PAGE_READWRITE, 0, 16, name.as_ptr());
+            if h.is_null() {
+                return 0;
+            }
+            let v = MapViewOfFile(h, FILE_MAP_ALL_ACCESS, 0, 0, 16);
+            v.Value as usize
+        }
+    });
+    (at != 0).then_some(at as *mut u32)
+}
+
+pub(crate) fn trainer_menu_open() -> bool {
+    let Some(p) = trainer_block() else { return false };
+    // SAFETY: a 16-byte block of u32 cells; volatile reads of what another module writes.
+    unsafe {
+        let open = std::ptr::read_volatile(p);
+        let beat = std::ptr::read_volatile(p.add(2));
+        let now = windows_sys::Win32::System::SystemInformation::GetTickCount();
+        open != 0 && now.wrapping_sub(beat) < 1500
+    }
+}
+
+/// A wheel notch while the trainer menu is open: counted for the trainer to read.
+fn trainer_wheel(delta: i32) {
+    if let Some(p) = trainer_block() {
+        // SAFETY: the wheel cell is the second u32 of the block.
+        unsafe {
+            let cell = p.add(1);
+            let v = std::ptr::read_volatile(cell) as i32;
+            std::ptr::write_volatile(cell, v.wrapping_add(delta) as u32);
+        }
+    }
 }
 
 pub(crate) fn menu_open() -> bool {
@@ -1688,7 +1733,7 @@ pub(crate) fn reset_defaults() -> Result<PathBuf, String> {
 pub(crate) fn hides_cursor() -> bool {
     enabled()
         && !MENU_OPEN.load(Relaxed)
-        && !USER_UNLOCKED.load(Relaxed)
+        && !user_unlocked()
         && (crate::mouselook::captured() || mouse().centered)
 }
 
@@ -2263,8 +2308,9 @@ pub(super) fn sample(keys: &[KeyState]) -> Option<Sample> {
     static START: OnceLock<Instant> = OnceLock::new();
     let ms = now.duration_since(*START.get_or_init(|| now)).as_millis() as u64;
     let wheel_key = wheel().poll(ms);
+    let trainer_open = trainer_menu_open();
     let held = |vk: u8| match vk {
-        _ if ui != UiMode::None && (is_mouse_button(vk) || vk == WHEEL_UP || vk == WHEEL_DOWN) => false,
+        _ if (ui != UiMode::None || trainer_open) && (is_mouse_button(vk) || vk == WHEEL_UP || vk == WHEEL_DOWN) => false,
         WHEEL_UP | WHEEL_DOWN => wheel_key == Some(vk),
         _ if is_mouse_button(vk) => swallowed & (1 << vk) == 0 && mouse_buttons & (1 << vk) != 0,
         _ => key_held(keys, vk),
@@ -2273,7 +2319,7 @@ pub(super) fn sample(keys: &[KeyState]) -> Option<Sample> {
     // Hold `RightStickMouse` (default Alt) under `NativeAim = 1` to temporarily
     // pause 1:1 camera look and steer the 360-degree Right Stick with the mouse
     // (carjacking, lockpicking, fishing; ignores Alt+Enter / Alt+Tab).
-    let unlocked = USER_UNLOCKED.load(Relaxed);
+    let unlocked = user_unlocked();
     let rs_mouse_held = ui == UiMode::None && manual_stick_held(b, unlocked, held);
 
     // The title's look takes the mouse 1:1 in the world; on its menus (or when
@@ -2637,6 +2683,18 @@ pub(super) fn update_pad_cursor(pad: bool, keyboard: bool) {
 /// the cursor hidden over the client area while the look holds it. Every
 /// message but a hidden cursor's goes on to the window as before.
 pub(crate) fn window_message(hwnd: *mut std::ffi::c_void, message: u32, wparam: usize, lparam: isize) -> Option<isize> {
+    if trainer_menu_open() {
+        // The trainer's menu has the mouse: the arrow shows, the wheel is counted for it, nothing reaches the game.
+        if message == wm::WM_SETCURSOR && (lparam & 0xFFFF) as u32 == wm::HTCLIENT {
+            // SAFETY: plain Win32 calls on the window's thread; a system cursor.
+            unsafe { wm::SetCursor(wm::LoadCursorW(std::ptr::null_mut(), wm::IDC_ARROW)) };
+            return Some(1);
+        }
+        if message == wm::WM_MOUSEWHEEL {
+            trainer_wheel(i32::from((wparam >> 16) as u16 as i16) / 120);
+            return None;
+        }
+    }
     if message == wm::WM_KILLFOCUS {
         PAD_CURSOR_HIDDEN.store(false, Relaxed);
     } else if message == wm::WM_SETCURSOR && PAD_CURSOR_HIDDEN.load(Relaxed) {

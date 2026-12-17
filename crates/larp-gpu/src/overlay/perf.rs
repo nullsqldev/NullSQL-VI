@@ -591,6 +591,13 @@ mod sampler {
         span(COLUMNS.saturating_sub(text.chars().count() as u16), text, tone)
     }
 
+    fn title_row() -> Row {
+        Row {
+            band: Band::Title,
+            spans: vec![span(1, "NULLSQL", Tone::Heading)],
+        }
+    }
+
     /// A row of a label at the left and its value at the right.
     fn line(label: &str, value: impl Into<String>, tone: Tone) -> Row {
         Row {
@@ -745,7 +752,7 @@ mod sampler {
                 head.push(span(0, "-", Tone::Dim));
                 head.push(span(3, "fps", Tone::Dim));
             }
-            let mut rows = vec![Row { band: Band::Head, spans: head }];
+            let mut rows = vec![title_row(), Row { band: Band::Head, spans: head }];
             if let Some([rw, rh, ow, oh]) = crate::dlss::dispatch_sizes() {
                 rows.push(line("Render", format!("{rw}x{rh} > {ow}x{oh}"), Tone::Value));
             }
