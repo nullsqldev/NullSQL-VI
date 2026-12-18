@@ -210,6 +210,19 @@ fn save_screenshot() -> Screenshot {
     Ok(result)
 }
 
+/// F12 (`gameinput`): the same PNG the title's own screenshot saves.
+pub(crate) fn screenshot_key() {
+    // Never in the picture: the last notice goes before the frame is read.
+    larp_gpu::overlay::clear_notice();
+    match save_screenshot() {
+        Ok(_) => larp_gpu::overlay::notice("Screenshot saved  -  see the launcher's Gallery", std::time::Duration::from_millis(2500)),
+        Err(e) => {
+            tracing::warn!(error = %e, "screenshot key: PNG not saved");
+            larp_gpu::overlay::notice("Screenshot failed  -  see the launcher's log", std::time::Duration::from_millis(3000));
+        }
+    }
+}
+
 fn write_new(
     path: &std::path::Path,
     write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,

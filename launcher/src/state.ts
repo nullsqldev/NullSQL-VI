@@ -1,6 +1,7 @@
 import type { DiagnosticStatus } from './api/diagnostics'
 import type { CurrentSaves, SaveBackup } from './api/saves'
 import { type ModList } from './mods'
+import { SessionStats } from './sessions'
 import { ShaderStats } from './shaderStats'
 import {
   type Bindings,
@@ -19,6 +20,7 @@ import {
   type SaveSource,
   type SettingsTab,
   type SetupCheck,
+  type SystemSummary,
   type Tab,
   type UpdateInfo,
   type UpdateProgress,
@@ -36,6 +38,7 @@ class LauncherState {
   tab: Tab = 'Settings'
   subTab = ''
   hardware: Hardware | undefined
+  system: SystemSummary | undefined
   hardwarePending = true
   /** Connected displays, once listed. */
   displays: GameDisplay[] | undefined
@@ -113,6 +116,10 @@ class LauncherState {
   lookKeysOpen = false
   telemetry: LiveTelemetry = { startedAt: null, fps: null, frameMs: null }
   shaderStats = new ShaderStats()
+  session = new SessionStats()
+  sessionSignature = ''
+  sessionProfile = ''
+  sessionFg = { mult: 1, gen: '' }
   shaderResult: { interrupted: boolean; notice?: LauncherState['notice'] } | undefined
   mods: ModList | undefined
   modsBusy = false

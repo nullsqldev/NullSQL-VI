@@ -32,6 +32,11 @@ fn launcher_settings() -> impl Iterator<Item = &'static title::Setting> {
     SETTINGS.iter().filter(|def| !def.ini_only())
 }
 
+/// Every key settings.ini may hold.
+pub fn known_keys() -> impl Iterator<Item = &'static str> {
+    SETTINGS.iter().map(|def| def.key)
+}
+
 pub fn definitions() -> Vec<Definition> {
     launcher_settings()
         .map(|def| Definition {
