@@ -145,6 +145,56 @@ fn take_away(place: Place) {
     SHOWN.store(SLOTS.iter().any(|s| s.shown.load(Ordering::Acquire)), Ordering::Release);
 }
 
+/// The number of the notice shown at the top ([`notice`]), 0 for none.
+static NOTICE: AtomicU64 = AtomicU64::new(0);
+
+fn notice_panel(text: &str) -> Panel {
+    let columns = u16::try_from(text.chars().count() + 4).unwrap_or(u16::MAX);
+    Panel { columns, rows: vec![Row { band: Band::Plain, spans: vec![Span { column: 2, text: text.to_owned(), tone: Tone::Now }] }] }
+}
+
+/// Shows a one-line notice in the middle of the top for `duration` (a
+/// screenshot was saved). The pipelines' progress owns that place while it
+/// shows, so no notice is put over it, and a later panel there stays.
+pub fn notice(text: &str, duration: std::time::Duration) {
+    let slot = &SLOTS[Place::Top as usize];
+    if slot.shown.load(Ordering::Acquire) && !notice_shown() {
+        return;
+    }
+    put(Place::Top, notice_panel(text));
+    let number = slot.panel.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map_or(0, |(n, _)| *n);
+    NOTICE.store(number, Ordering::Release);
+    let _ = std::thread::Builder::new().name("larp-notice".into()).spawn(move || {
+        std::thread::sleep(duration);
+        clear_notice_numbered(number);
+    });
+}
+
+fn notice_shown() -> bool {
+    let number = NOTICE.load(Ordering::Acquire);
+    let slot = &SLOTS[Place::Top as usize];
+    number != 0
+        && slot.shown.load(Ordering::Acquire)
+        && slot.panel.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|(n, _)| *n == number)
+}
+
+/// Hides the notice at once (before the next screenshot), and nothing else.
+pub fn clear_notice() {
+    clear_notice_numbered(NOTICE.load(Ordering::Acquire));
+}
+
+fn clear_notice_numbered(number: u64) {
+    if number == 0 {
+        return;
+    }
+    // Held across the hide: a panel put meanwhile keeps its place.
+    let panel = SLOTS[Place::Top as usize].panel.lock().unwrap_or_else(|e| e.into_inner());
+    if panel.as_ref().is_some_and(|(n, _)| *n == number) {
+        take_away(Place::Top);
+        let _ = NOTICE.compare_exchange(number, 0, Ordering::AcqRel, Ordering::Relaxed);
+    }
+}
+
 /// Shows `panel` in the middle from the next present on, in place of the
 /// one shown there.
 pub fn show(panel: Panel) {
@@ -404,13 +454,13 @@ impl OverlayPalette {
 
     fn from_preset(name: &str) -> Option<Self> {
         match name.trim().to_ascii_lowercase().as_str() {
-            "ember" => Some(Self::EMBER),
-            "obsidian" => Some(Self::OBSIDIAN),
+            // NullSQL build: stock names still resolve to the violet palette so
+            // a leftover official launcher-config (preset=obsidian/ember, no
+            // hex overrides) does not leave F9/F10 grey/orange.
+            "ember" | "obsidian" | "ink" | "nullsql" => Some(Self::NULLSQL),
             "paper" => Some(Self::PAPER),
             "zinc" => Some(Self::ZINC),
             "chalk" => Some(Self::CHALK),
-            "ink" => Some(Self::INK),
-            "nullsql" => Some(Self::NULLSQL),
             _ => None,
         }
     }
@@ -465,7 +515,7 @@ fn palette() -> &'static OverlayPalette {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(|s| OverlayPalette::parse(&s))
-            .unwrap_or(OverlayPalette::EMBER)
+            .unwrap_or(OverlayPalette::NULLSQL)
     })
 }
 
@@ -1503,6 +1553,25 @@ mod copy {
 #[cfg(test)]
 mod theme_tests {
     use super::*;
+
+    #[test]
+    fn a_notice_clears_itself_but_never_a_panel_put_after_it() {
+        let long = std::time::Duration::from_secs(3600);
+        notice("Screenshot saved", long);
+        assert!(notice_shown());
+        let rows = notice_panel("Screenshot saved").rows;
+        assert_eq!(rows[0].spans[0].text, "Screenshot saved");
+        clear_notice();
+        assert!(!SLOTS[Place::Top as usize].shown.load(Ordering::Acquire));
+        notice("again", long);
+        show_at_top(Panel { columns: 4, rows: vec![] });
+        clear_notice();
+        assert!(SLOTS[Place::Top as usize].shown.load(Ordering::Acquire));
+        // Over another panel at the top, no notice goes up.
+        notice("hidden", long);
+        assert!(!notice_shown());
+        hide_top();
+    }
 
     #[test]
     fn small_f9_glyphs_keep_the_last_partial_column() {

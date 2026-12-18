@@ -9,6 +9,11 @@ import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback
 import { setLanguage, t } from './i18n'
 import { updateCrashCard } from './pages/crash-card'
 import { refreshBindings } from './pages/keybinds'
+import { autoConfigPage, handleAutoAction } from './pages/autoconfig'
+import { galleryPage, handleGalleryAction, resetGallery } from './pages/gallery'
+import { monitorPage } from './pages/monitor'
+import { handleRepairAction, repairPage, resetRepair } from './pages/repair'
+import { handlePerfAction, perfPage } from './pages/perf'
 import { logsPage, renderLogActions, runLogAction } from './pages/logs'
 import { modsPage, refreshMods, runModAction } from './pages/mods'
 import { playHeading, playPage, updateFactsBar, updateQuickGraphics, updateShaderDrawer } from './pages/play'
@@ -67,11 +72,16 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 
 const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
   Play: { label: 'Play', icon: icons.play, page: playPage },
+  AutoConfig: { label: 'AutoConfig', icon: icons.auto, page: autoConfigPage },
   Settings: { label: 'Settings', icon: icons.settings, page: settingsPage },
   Saves: { label: 'Saves', icon: icons.folder, page: savesPage },
   Mods: { label: 'Mods', icon: icons.mods, page: modsPage },
+  Gallery: { label: 'Gallery', icon: icons.gallery, page: galleryPage },
+  Monitor: { label: 'Monitor', icon: icons.monitor, page: monitorPage },
+  Repair: { label: 'Repair', icon: icons.repair, page: repairPage },
   System: { label: 'System', icon: icons.setup, page: systemPage },
   Logs: { label: 'Logs', icon: icons.console, page: logsPage },
+  Perf: { label: 'Performance', icon: icons.setup, page: perfPage },
 }
 
 const app = document.querySelector<HTMLDivElement>('#app')!
@@ -95,6 +105,16 @@ function getTopbarSubtitle(): string {
       return t('VODKA backs up your saves before every import or update.')
     case 'Logs':
       return ''
+    case 'Repair':
+      return t('Finds the errors of the last game session and repairs them.')
+    case 'Monitor':
+      return t('Temperatures, loads and memory of your PC, live.')
+    case 'Gallery':
+      return t('Your in-game screenshots. Press F12 while playing.')
+    case 'AutoConfig':
+      return t('Pick a goal and VODKA builds a config that fits your PC.')
+    case 'Perf':
+      return t('Average FPS and 1% lows of your play sessions, grouped by settings.')
   }
 }
 
@@ -155,7 +175,10 @@ function updateChrome(): void {
   if (consoleDot) consoleDot.hidden = !state.process?.active
 
   updateActionbar()
-  if (state.tab !== 'Play') el('play-facts')?.setAttribute('hidden', '')
+  if (state.tab !== 'Play') {
+    el('play-facts')?.setAttribute('hidden', '')
+    el('sys-card')?.setAttribute('hidden', '')
+  }
   const titleEl = el('topbar-title')
   const metaEl = el('topbar-meta')
   if (titleEl) titleEl.innerHTML = getPageTitleHtml()
@@ -415,7 +438,12 @@ function normalizeTab(value: string): Tab {
     case 'Saves':
     case 'Mods':
     case 'System':
-    case 'Logs': return value
+    case 'Logs':
+    case 'AutoConfig':
+    case 'Gallery':
+    case 'Monitor':
+    case 'Repair':
+    case 'Perf': return value
     default: return 'Play'
   }
 }
@@ -425,6 +453,8 @@ function selectTab(destination: string, focus = false): void {
   if (state.tab !== next) {
     state.tab = next
     if (state.tab === 'Mods') state.mods = undefined
+    if (state.tab === 'Gallery') resetGallery()
+    if (state.tab === 'Repair') resetRepair()
     if (state.notice && !state.notice.error) setNotice()
     renderPane()
     const canvas = el('canvas')
@@ -452,6 +482,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     return
   }
   if (name.startsWith('profile-')) return runProfileAction(name)
+  if (handlePerfAction(name) || handleAutoAction(name) || handleGalleryAction(name) || handleRepairAction(name, { run: action => runAction(action), go: tab => selectTab(tab, true) })) return
   switch (name) {
     case 'mods-refresh':
     case 'mods-open':
@@ -716,16 +747,6 @@ function mountShell(): void {
             ).join('')}
           </nav>
           <div class="rail-footer">
-            <div class="rail-links">
-              <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" title="${tx('Join the VODKA server on Fluxer')}">
-                <span class="rail-link-icon">${icons.fluxer}</span>
-                <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('VODKA community')}</small></span>
-              </button>
-              <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" title="${tx('Support VODKA on Ko-fi')}">
-                <span class="rail-link-icon">${icons.kofi}</span>
-                <span class="rail-link-text"><strong>${tx('Support VODKA')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
-              </button>
-            </div>
             ${updateMenu()}
           </div>
         </aside>
@@ -739,6 +760,7 @@ function mountShell(): void {
                 ${renderLogActions()}
                 <button type="button" class="btn sm" id="setup-recheck" data-action="setup-recheck" hidden>${icons.refresh}<span>${tx('Recheck all')}</span></button>
                 <div class="facts-bar" id="play-facts" hidden></div>
+                <aside class="sys-card" id="sys-card" aria-label="${tx('Your PC')}" hidden></aside>
               </header>
               <div class="notice" id="notice" role="status" hidden></div>
               <div id="pane" role="tabpanel"></div>

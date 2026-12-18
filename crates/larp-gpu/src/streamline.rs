@@ -1168,7 +1168,8 @@ pub(crate) fn dlssg_rearm(count: u32) -> Option<u32> {
     // next present retries instead of reporting a cache hit.
     GIVEN.store(0, Relaxed);
     dlssg(false, 1)?;
-    let requested = count.clamp(1, 3);
+    // Keep the caller's generated-frame count (MFG Unlocker can go past 3).
+    let requested = count.max(1);
     let cap = STEPPED_DOWN_MAX.load(Relaxed);
     Some(if cap > 0 { requested.min(cap) } else { requested })
 }

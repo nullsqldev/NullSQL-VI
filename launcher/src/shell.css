@@ -447,6 +447,61 @@ html[dir="rtl"] .nav-item {
 
 .page-head {
   margin-bottom: 18px;
+  position: relative;
+}
+
+.sys-card {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(400px, 48%);
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sys-card[hidden] {
+  display: none;
+}
+
+.sys-card-title {
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.sys-row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.sys-label {
+  flex: none;
+  color: var(--fg-subtle);
+}
+
+.sys-value {
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+@media (max-width: 900px) {
+  .sys-card {
+    position: static;
+    width: auto;
+    margin-top: 10px;
+  }
 }
 
 .page-title {
@@ -2077,4 +2132,35 @@ html[dir="rtl"] .select-native[data-option="resolution"]:has(option:checked:not(
   box-shadow: none;
   margin: 0;
   background: var(--raise);
+}
+
+.page-head:has(.sys-card:not([hidden])) {
+  min-height: 128px;
+}
+
+.page-head:has(.sys-card:not([hidden])) .facts-bar {
+  max-width: calc(52% - 16px);
+}
+
+/* Crystal: transparent window with a blurred backdrop (tauri.conf.json windowEffects).
+ * Large surfaces are translucent; menus and dialogs stay solid for legibility. */
+:root {
+  --frame: color-mix(in srgb, var(--bg) 26%, transparent);
+  --page: color-mix(in srgb, var(--bg-elevated) 16%, transparent);
+  --raise: color-mix(in srgb, var(--surface) 36%, transparent);
+  --raise-hi: color-mix(in srgb, var(--surface-hover) 52%, transparent);
+  --well: color-mix(in srgb, var(--bg) 28%, transparent);
+}
+
+html {
+  background: transparent;
+}
+
+.app-frame {
+  border-color: transparent;
+}
+
+[popover],
+dialog {
+  background: var(--surface);
 }

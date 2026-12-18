@@ -22,6 +22,7 @@ import {
   tx,
 } from '../render'
 import { playWhenDone, shadersReady } from '../preparation'
+import { SessionStats, fgMultiplier } from '../sessions'
 import { ShaderStats } from '../shaderStats'
 import { renderProfileSelect } from '../profiles'
 import { state } from '../state'
@@ -29,10 +30,17 @@ import { type LogLine, type ProcessKind } from '../types'
 import { esc } from '../ui'
 import { type Page, views } from '../views'
 import { renderFitHint } from '../vram-fit'
+import { sessionSignature } from './perf'
 import { firstRunSubtitle, renderFirstRunSetup, showFirstRun, updateFirstRunActions } from './first-run'
 
 function resetLiveMetrics(kind: ProcessKind): void {
   state.telemetry = { startedAt: Date.now(), fps: null, frameMs: null }
+  if (kind === 'play') {
+    state.session = new SessionStats()
+    state.sessionSignature = sessionSignature()
+    state.sessionProfile = state.config.activeProfile
+    state.sessionFg = { mult: fgMultiplier(settingValue('frame_generation')), gen: settingValue('frame_generator') }
+  }
   if (kind === 'play') state.shaderResult = undefined
   if (kind === 'shaders') {
     state.shaderStats = new ShaderStats()
@@ -44,6 +52,7 @@ function ingestLogMetrics(line: LogLine): void {
   const text = line.text
   if (state.process?.active && state.process.kind === 'play') {
     updateFrameMetrics(state.telemetry, text)
+    state.session.ingest(text)
   }
   if (state.process?.active && state.process.kind === 'shaders' && state.shaderStats.ingest(text)) updateShaderDrawer()
 }
@@ -139,9 +148,7 @@ function playHeading(): [string, string] {
   if (state.process?.crash) {
     return [t('The game closed unexpectedly'), '']
   }
-  const gpu = compactGpuName(state.hardware?.gpu)
-  const vram = state.hardware?.vramBytes
-  return [shadersReady() ? t('Ready to play') : t('Play'), vram ? t('{0} · {1} video memory', gpu, formatBytes(vram)) : gpu]
+  return [shadersReady() ? t('Ready to play') : t('Play'), '']
 }
 
 function renderFactsBarInner(): string {
@@ -170,7 +177,38 @@ function renderFactsBarInner(): string {
 
 const lastFacts = new WeakMap<HTMLElement, string>()
 
+function renderSysCardInner(): string {
+  const hw = state.hardware
+  const sys = state.system
+  if (!hw) return ''
+  const gpu = compactGpuName(hw.gpu)
+  const rows: [string, string][] = [
+    [t('Graphics card'), hw.vramBytes ? `${gpu} · ${formatBytes(hw.vramBytes)}` : gpu],
+    [t('Processor'), sys?.cpu ? `${sys.cpu.replace(/\((?:R|TM)\)/g, '').replace(/\s+/g, ' ').replace(/ CPU @ /, ' @ ')} · ${t('{0} threads', hw.logicalCores)}` : t('{0} threads', hw.logicalCores)],
+  ]
+  if (sys?.ramBytes) rows.push([t('Memory'), formatBytes(sys.ramBytes)])
+  if (sys?.displayWidth && sys.displayHeight) {
+    rows.push([t('Display'), `${sys.displayWidth}×${sys.displayHeight}${sys.refreshHz ? ` · ${sys.refreshHz} Hz` : ''}`])
+  }
+  if (hw.driverVersion) rows.push([t('Driver'), hw.driverVersion])
+  rows.push([t('System'), hw.os])
+  return `<div class="sys-card-title">${esc(t('Your PC'))}</div>` + rows.map(([label, value]) =>
+    `<div class="sys-row"><span class="sys-label">${esc(label)}</span><span class="sys-value" title="${esc(value)}">${esc(value)}</span></div>`).join('')
+}
+
+function updateSysCard(): void {
+  const card = el('sys-card')
+  if (!card) return
+  const html = state.tab === 'Play' && !showFirstRun() && !isPlaying() ? renderSysCardInner() : ''
+  card.hidden = !html
+  if (lastFacts.get(card) !== html) {
+    replaceContent(card, html)
+    lastFacts.set(card, html)
+  }
+}
+
 function updateFactsBar(): void {
+  updateSysCard()
   const bar = el('play-facts')
   if (!bar) return
   bar.hidden = state.tab !== 'Play' || showFirstRun() || isPlaying()

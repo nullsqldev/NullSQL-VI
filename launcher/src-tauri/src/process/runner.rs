@@ -132,6 +132,7 @@ impl Runner {
         }
         let logs = base.join("logs");
         fs::create_dir_all(&logs)?;
+        rotate_log(&logs);
         let log = OpenOptions::new()
             .create(true)
             .append(true)
@@ -476,6 +477,39 @@ impl Runner {
             diagnostics,
         })
     }
+}
+
+/// launcher.log is appended to by every run and never shrank: past this size it
+/// becomes launcher.previous.log (replacing the older one) and a new log starts.
+const LOG_ROTATE_BYTES: u64 = 32 * 1024 * 1024;
+
+fn rotate_log(logs: &Path) {
+    let current = logs.join("launcher.log");
+    if fs::metadata(&current).is_ok_and(|meta| meta.len() > LOG_ROTATE_BYTES) {
+        let previous = logs.join("launcher.previous.log");
+        let _ = fs::remove_file(&previous);
+        // A failed rename keeps appending to the old log, as before.
+        let _ = fs::rename(&current, &previous);
+    }
+}
+
+#[test]
+fn a_large_log_is_kept_as_the_previous_one_and_a_small_one_is_left_alone() {
+    let dir = std::env::temp_dir().join(format!("vodka-rotate-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("launcher.log"), b"small").unwrap();
+    rotate_log(&dir);
+    assert_eq!(fs::read(dir.join("launcher.log")).unwrap(), b"small");
+    assert!(!dir.join("launcher.previous.log").exists());
+    fs::write(dir.join("launcher.previous.log"), b"older").unwrap();
+    let big = fs::File::create(dir.join("launcher.log")).unwrap();
+    big.set_len(LOG_ROTATE_BYTES + 1).unwrap();
+    drop(big);
+    rotate_log(&dir);
+    assert!(!dir.join("launcher.log").exists());
+    assert_eq!(fs::metadata(dir.join("launcher.previous.log")).unwrap().len(), LOG_ROTATE_BYTES + 1);
+    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]

@@ -48,7 +48,9 @@ pub(super) fn apply_truekeys_compat(
     true
 }
 
-pub(super) fn overlay_theme_env(theme: &config::Theme) -> String {
+pub(super) fn overlay_theme_env(_saved: &config::Theme) -> String {
+    // NullSQL violet is the only theme: whatever a config saved is ignored.
+    let theme = config::Theme::default();
     let mut parts = Vec::with_capacity(1 + theme.colors.len());
     parts.push(theme.preset.clone());
     for (key, value) in &theme.colors {
@@ -94,6 +96,13 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_RAIN_FIX",
     "LARP_DS_TRIGGERS",
     "LARP_DS_HAPTICS",
+    "LARP_HAPTICS_GAIN_DB",
+    "LARP_BORDERLESS_EXACT",
+    "LARP_BORDERLESS_COMPOSED",
+    "LARP_BORDERLESS_STRETCH",
+    "LARP_DLSS_BIAS_MASK",
+    "LARP_SECONDARY_MIP_BIAS",
+    "LARP_ADAPTIVE_MIP_LIMITS",
     "LARP_DS_TRIGGER_STRENGTH",
     "LARP_DS_LIGHTBAR",
     "LARP_MIP_BIAS",
@@ -458,6 +467,32 @@ pub(super) fn build(
         "strong" | "medium" | "weak" | "off"
     ) {
         child.env("LARP_DS_TRIGGER_STRENGTH", &launch.ds_trigger_strength);
+    }
+    if let Ok(db) = launch.ds_haptics_gain.trim().parse::<i32>() {
+        if (-24..=24).contains(&db) {
+            child.env("LARP_HAPTICS_GAIN_DB", db.to_string());
+        }
+    }
+    match launch.borderless_mode.as_str() {
+        "exact" => {
+            child.env("LARP_BORDERLESS_EXACT", "1");
+        }
+        "composed" => {
+            child.env("LARP_BORDERLESS_COMPOSED", "1");
+        }
+        "stretch" => {
+            child.env("LARP_BORDERLESS_STRETCH", "1");
+        }
+        _ => {}
+    }
+    if matches!(launch.dlss_bias_mask.as_str(), "off" | "title" | "fallback") {
+        child.env("LARP_DLSS_BIAS_MASK", &launch.dlss_bias_mask);
+    }
+    if launch.secondary_mip_bias == "off" {
+        child.env("LARP_SECONDARY_MIP_BIAS", "0");
+    }
+    if launch.adaptive_mip_limits == "on" {
+        child.env("LARP_ADAPTIVE_MIP_LIMITS", "1");
     }
     if launch.ds_lightbar != "dynamic" && !launch.ds_lightbar.is_empty() {
         child.env("LARP_DS_LIGHTBAR", &launch.ds_lightbar);

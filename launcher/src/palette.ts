@@ -80,26 +80,23 @@ export function detectActivePreset(_theme?: Theme): PresetId {
   return PALETTE_PRESETS[0].id
 }
 
-export function hasCustomTokenOverrides(theme: Theme): boolean {
-  return Object.keys(theme.colors).length > 0
+/** NullSQL violet is the only theme: colors saved in a config are never used. */
+export function hasCustomTokenOverrides(_theme?: Theme): boolean {
+  return false
 }
 
 export function buildThemeForPreset(_id?: PresetId): Theme {
   return {
     preset: 'obsidian',
-    colors: {},
+    // Must ship hex tokens: in-game overlays only see LARP_OVERLAY_THEME from
+    // config.theme. Empty colors → stock "obsidian" (grey), while the launcher
+    // CSS still looks NullSQL violet.
+    colors: { ...NULLSQL_TOKENS },
   }
 }
 
-export function resolveEffectiveTokens(theme: Theme): Record<string, string> {
-  const resolved: Record<string, string> = { ...NULLSQL_TOKENS }
-  for (const { key } of THEME_TOKENS) {
-    const override = theme.colors[key]
-    if (override && isValidHex(override)) {
-      resolved[key] = normalizeHex(override)
-    }
-  }
-  return resolved
+export function resolveEffectiveTokens(_theme?: Theme): Record<string, string> {
+  return { ...NULLSQL_TOKENS }
 }
 
 export function contrastInkForHex(hex: string): string {
@@ -111,17 +108,10 @@ export function contrastInkForHex(hex: string): string {
   return luminance > 0.54 ? '#0c0c0c' : '#ffffff'
 }
 
-export function applyThemeToDocument(theme: Theme): void {
+export function applyThemeToDocument(_theme?: Theme): void {
   const root = document.documentElement
   root.dataset.theme = 'nullsql'
-  for (const { key } of THEME_TOKENS) {
-    const custom = theme.colors[key]
-    if (custom && isValidHex(custom)) {
-      root.style.setProperty('--' + key, normalizeHex(custom))
-    } else {
-      root.style.removeProperty('--' + key)
-    }
-  }
+  for (const { key } of THEME_TOKENS) root.style.removeProperty('--' + key)
 }
 
 export function formatCssTokensSnippet(theme: Theme): string {

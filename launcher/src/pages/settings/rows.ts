@@ -168,8 +168,12 @@ export function renderSection(section: Section, filtering: boolean): string {
       return `<div class="experimental-warning" role="note">
           <strong>${tx('Untested engine settings')}</strong>
           ${tx('Untested on PC. May cause rendering errors.')}
-        </div>` + advancedGroups.map(label => {
-          const keys = section.keys.filter(key => advancedGroup(state.definitions.get(key)!) === label)
+        </div>` + group('Engine graphics', fields(section.keys.filter(key => !state.definitions.has(key)))) +
+        advancedGroups.map(label => {
+          const keys = section.keys.filter(key => {
+            const def = state.definitions.get(key)
+            return def && advancedGroup(def) === label
+          })
           return keys.length ? group(label, fields(keys)) : ''
         }).join('')
     default:

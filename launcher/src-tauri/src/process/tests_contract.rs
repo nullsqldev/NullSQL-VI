@@ -65,7 +65,7 @@ fn play() -> Env {
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
-        ("LARP_OVERLAY_THEME", "ember"),
+        ("LARP_OVERLAY_THEME", "obsidian;accent=#a855f7;accent-fg=#ffffff;bg=#000000;bg-elevated=#080808;border=#2c2c2c;border-strong=#6b3fa8;danger=#f472b6;fg=#ffffff;fg-muted=#c2c2c2;fg-subtle=#808080;ok=#e9d5ff;surface=#111111;surface-hover=#1d1d1d;warn=#c4b5fd"),
         ("LARP_PERF_OVERLAY", "0"),
     ]);
     env
@@ -230,7 +230,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_LAZY_PIPELINES", "1"),
         ("LARP_MNK_BINDINGS", "@/custom.ini"),
         ("LARP_NO_TEARING", "1"),
-        ("LARP_OVERLAY_THEME", "ember;accent=#abcdef"),
+        ("LARP_OVERLAY_THEME", "obsidian;accent=#a855f7;accent-fg=#ffffff;bg=#000000;bg-elevated=#080808;border=#2c2c2c;border-strong=#6b3fa8;danger=#f472b6;fg=#ffffff;fg-muted=#c2c2c2;fg-subtle=#808080;ok=#e9d5ff;surface=#111111;surface-hover=#1d1d1d;warn=#c4b5fd"),
         ("LARP_OWNED", "9PN4LLBR8RCH,9PLVSSH8849X"),
         ("LARP_PERF_OVERLAY", "1"),
         ("LARP_RAIN_FIX", "1"),
@@ -461,7 +461,7 @@ const MANAGED: &str = "
     STREAMLINE_DIR MNK_BINDINGS OVERLAY_THEME XESS_FG MFG_UNLOCKER DLSS_PRESET
     DLSS_INT8 DLSS_INT8_DIR OWNED RT SUBRENDER_WORKERS LAZY_PIPELINES PERF_OVERLAY
     HIDE_PIPELINE_BANNER GAME_LANGUAGE ULTRAWIDE MODS_DIR NO_TEARING VSYNC ASYNC_COMPUTE
-    WEATHER_FIX RAIN_FIX DS_TRIGGERS DS_HAPTICS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
+    WEATHER_FIX RAIN_FIX DS_TRIGGERS DS_HAPTICS HAPTICS_GAIN_DB BORDERLESS_EXACT BORDERLESS_COMPOSED BORDERLESS_STRETCH DLSS_BIAS_MASK SECONDARY_MIP_BIAS ADAPTIVE_MIP_LIMITS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
     KEPT_MIPS_MB DSTORAGE_CACHE_GB RESOLUTION DISPLAY_MODE HDR HDR_PAPER_WHITE FRAME_RATE UPSCALER
     UPSCALER_SCALE SHARPENING SHARPENER RR FRAME_GENERATION FRAME_GENERATOR REFLEX
     FRAME_WARP_MAX_DEG TEXTURE_DETAIL DEPTH_OF_FIELD FIRST_PERSON VIGNETTE AIM_VIGNETTE DARK_EDGES
