@@ -6,9 +6,13 @@ mod config;
 mod cpu;
 mod diagnostics;
 mod first_run;
+mod gallery;
 mod hardware;
+mod sysinfo;
 mod instance;
 mod mods;
+mod monitor;
+mod repair;
 mod pcsetup;
 mod platform;
 mod process;
@@ -179,6 +183,30 @@ fn load_when_available(state: &Launcher, waiting: impl FnOnce()) -> Reply<Bootst
 #[tauri::command]
 async fn hardware_info() -> Reply<hardware::Hardware> {
     async_runtime::spawn_blocking(hardware::detect).await.map_err(|e|e.to_string())
+}
+
+#[tauri::command]
+async fn system_summary() -> Reply<sysinfo::SystemSummary> {
+    async_runtime::spawn_blocking(sysinfo::detect).await.map_err(|e|e.to_string())
+}
+
+#[tauri::command]
+async fn repair_scan(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<repair::Report> {
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || reply(config::data_dir(&data_dir).map(|dir| repair::scan(&base, &dir))))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn repair_clean_settings(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<String> {
+    let _lock = settings_write(&state.settings_io)?;
+    reply(config::data_dir(&data_dir).and_then(|dir| repair::clean_settings(&dir)))
+}
+
+#[tauri::command]
+async fn monitor_sample() -> Reply<monitor::Sample> {
+    async_runtime::spawn_blocking(monitor::sample).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -893,6 +921,40 @@ fn open_logs(state: State<'_, Launcher>) -> Reply<()> {
 }
 
 #[tauri::command]
+fn list_screenshots(app: AppHandle, config: Config) -> Reply<gallery::Gallery> {
+    reply((|| {
+        let folder = gallery::folder(&config)?;
+        let shots = gallery::list(&folder)?;
+        // The webview reads the PNGs straight from this folder (asset protocol), and nothing else.
+        if folder.is_dir() {
+            app.asset_protocol_scope()
+                .allow_directory(&folder, false)
+                .context("Allowing the screenshots folder")?;
+        }
+        Ok(gallery::Gallery { folder, shots })
+    })())
+}
+
+#[tauri::command]
+fn open_screenshot(config: Config, name: String) -> Reply<()> {
+    reply(gallery::folder(&config).and_then(|folder| gallery::shot_path(&folder, &name)).and_then(|path| open_directory(&path)))
+}
+
+#[tauri::command]
+fn open_screenshots_folder(config: Config) -> Reply<()> {
+    reply((|| {
+        let folder = gallery::folder(&config)?;
+        fs::create_dir_all(&folder).context("Creating the screenshots folder")?;
+        open_directory(&folder)
+    })())
+}
+
+#[tauri::command]
+fn delete_screenshot(config: Config, name: String) -> Reply<()> {
+    reply(gallery::folder(&config).and_then(|folder| gallery::delete(&folder, &name)))
+}
+
+#[tauri::command]
 fn open_cache(path: PathBuf) -> Reply<()> {
     reply((|| {
         validate_path("cacheDir", &path)?;
@@ -1001,6 +1063,10 @@ fn main() {
             platform::install_compiler_ipc,
             platform::import_launcher_settings,
             hardware_info,
+            system_summary,
+            monitor_sample,
+            repair_scan,
+            repair_clean_settings,
             check_path,
             first_run::inspect_game_dir,
             save_config,
@@ -1029,6 +1095,10 @@ fn main() {
             install_update,
             open_logs,
             open_cache,
+            list_screenshots,
+            open_screenshot,
+            open_screenshots_folder,
+            delete_screenshot,
             list_mods,
             check_mods_dir,
             toggle_mod,

@@ -169,11 +169,13 @@ mod tests {
 
     #[test]
     fn spikes_contrast_with_preset_and_custom_accents() {
-        for preset in ["ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk", "ink"] {
+        for preset in ["paper", "vice", "ocean", "leonida", "zinc", "chalk"] {
             let t = Theme::parse(preset);
-            let expected = if matches!(preset, "vice" | "ink") { t.warn } else { t.danger };
+            let expected = if matches!(preset, "vice") { t.warn } else { t.danger };
             assert_eq!(spike_color(&t), expected, "{preset}");
         }
+        let violet = Theme::parse("nullsql");
+        assert_ne!(spike_color(&violet), violet.accent);
         let custom = Theme::parse("ocean;danger=#18e0cf;warn=#18e0d0");
         assert_eq!(spike_color(&custom), custom.fg);
         let custom = Theme::parse("ocean;danger=#0b1b29");

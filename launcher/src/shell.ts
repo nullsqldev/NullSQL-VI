@@ -10,6 +10,11 @@ import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback
 import { setLanguage, t } from './i18n'
 import { updateCrashCard } from './pages/crash-card'
 import { refreshBindings } from './pages/keybinds'
+import { autoConfigPage, handleAutoAction } from './pages/autoconfig'
+import { galleryPage, handleGalleryAction, resetGallery } from './pages/gallery'
+import { monitorPage } from './pages/monitor'
+import { handleRepairAction, repairPage, resetRepair } from './pages/repair'
+import { handlePerfAction, perfPage } from './pages/perf'
 import { logsPage, renderLogActions, runLogAction } from './pages/logs'
 import { modsPage, refreshMods, runModAction } from './pages/mods'
 import { launchNotices, playHeading, playPage, updateFactsBar, updateQuickGraphics, updateShaderDrawer } from './pages/play'
@@ -69,11 +74,16 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 
 const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
   Play: { label: 'Play', icon: icons.play, page: playPage },
+  AutoConfig: { label: 'AutoConfig', icon: icons.auto, page: autoConfigPage },
   Settings: { label: 'Settings', icon: icons.settings, page: settingsPage },
   Saves: { label: 'Saves', icon: icons.folder, page: savesPage },
   Mods: { label: 'Mods', icon: icons.mods, page: modsPage },
+  Gallery: { label: 'Gallery', icon: icons.gallery, page: galleryPage },
+  Monitor: { label: 'Monitor', icon: icons.monitor, page: monitorPage },
+  Repair: { label: 'Repair', icon: icons.repair, page: repairPage },
   System: { label: 'System', icon: icons.setup, page: systemPage },
   Logs: { label: 'Logs', icon: icons.console, page: logsPage },
+  Perf: { label: 'Performance', icon: icons.setup, page: perfPage },
 }
 
 const app = document.querySelector<HTMLDivElement>('#app')!
@@ -155,6 +165,16 @@ function getTopbarSubtitle(): string {
       return t('VODKA backs up your saves before every import or update.')
     case 'Logs':
       return ''
+    case 'Repair':
+      return t('Finds the errors of the last game session and repairs them.')
+    case 'Monitor':
+      return t('Temperatures, loads and memory of your PC, live.')
+    case 'Gallery':
+      return t('Your in-game screenshots. Press F12 while playing.')
+    case 'AutoConfig':
+      return t('Pick a goal and VODKA builds a config that fits your PC.')
+    case 'Perf':
+      return t('Average FPS and 1% lows of your play sessions, grouped by settings.')
   }
 }
 
@@ -402,7 +422,7 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   scheduleColorSave()
 }
 
-const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System']
+const primary: Tab[] = ['Settings', 'AutoConfig', 'Saves', 'Mods', 'Gallery', 'Perf', 'Monitor', 'Repair', 'System']
 const subTabs: Partial<Record<Tab, string[]>> = {
   System: ['Health', 'Runtimes', 'Logs'],
 }
@@ -435,6 +455,8 @@ export function positionMarks(): void {
     const selected = mark.parentElement?.querySelector<HTMLElement>('[aria-selected=true]')
     mark.style.setProperty('--x', (selected ? selected.offsetLeft : 0) + 'px')
     mark.style.setProperty('--w', (selected ? selected.offsetWidth : 0) + 'px')
+    mark.style.setProperty('--y', (selected ? selected.offsetTop : 0) + 'px')
+    mark.style.setProperty('--h', (selected ? selected.offsetHeight : 0) + 'px')
     // Paint the initial selection at full width. Only subsequent moves slide.
     if (selected && !mark.classList.contains('placed')) {
       mark.getBoundingClientRect()
@@ -608,7 +630,12 @@ function normalizeTab(value: string): Tab {
     case 'Saves':
     case 'Mods':
     case 'System':
-    case 'Logs': return value
+    case 'Logs':
+    case 'AutoConfig':
+    case 'Gallery':
+    case 'Monitor':
+    case 'Repair':
+    case 'Perf': return value
     default: return 'Settings'
   }
 }
@@ -621,6 +648,8 @@ function selectTab(destination: string, focus = false): void {
     state.subTab = sub
     state.tab = next
     if (state.tab === 'Mods') state.mods = undefined
+    if (state.tab === 'Gallery') resetGallery()
+    if (state.tab === 'Repair') resetRepair()
     if (state.notice && !state.notice.error) setNotice()
     renderPane()
     const canvas = el('canvas')
@@ -707,6 +736,7 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     return
   }
   if (name.startsWith('profile-')) return runProfileAction(name)
+  if (handlePerfAction(name) || handleAutoAction(name) || handleGalleryAction(name) || handleRepairAction(name, { run: action => runAction(action), go: tab => selectTab(tab, true) })) return
   switch (name) {
     case 'mods-refresh':
     case 'mods-open':
@@ -960,10 +990,11 @@ function fitTopBar(): void {
     const padding = parseFloat(getComputedStyle(nav).paddingInlineStart)
     return span + 2 * padding > nav.getBoundingClientRect().width + 0.5
   }
-  top.classList.remove('compact-links', 'icon-links')
+  // NullSQL: more tabs than upstream. Shrink them first, then use two rows.
+  top.classList.remove('compact-links', 'two-rows')
   if (!overflows()) return
   top.classList.add('compact-links')
-  if (overflows()) top.classList.add('icon-links')
+  if (overflows()) top.classList.add('two-rows')
 }
 
 function fitShell(): void {
@@ -989,25 +1020,15 @@ function mountShell(): void {
       </div>
 
       <header class="top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region>${brandMark}<b data-tauri-drag-region>VODKA</b></div>
+        <div class="brand" data-tauri-drag-region aria-label="VODKA edited by NULLSQL">${brandMark}<span class="brand-text" data-tauri-drag-region><b data-tauri-drag-region>VODKA</b><small class="brand-by" data-tauri-drag-region>edited by NULLSQL</small></span></div>
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${tx(id)}
+            aria-selected="${id === primaryTab()}">${tx(pages[id].label)}
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
         </nav>
         <div class="grow" data-tauri-drag-region></div>
-        <div class="rail-links">
-          <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" aria-label="${tx('Join Fluxer')}" title="${tx('Join the VODKA server on Fluxer')}">
-            <span class="rail-link-icon">${icons.fluxer}</span>
-            <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('VODKA community')}</small></span>
-          </button>
-          <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" aria-label="${tx('Support VODKA')}" title="${tx('Support VODKA on Ko-fi')}">
-            <span class="rail-link-icon">${icons.kofi}</span>
-            <span class="rail-link-text"><strong>${tx('Support VODKA')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
-          </button>
-        </div>
       </header>
       <div id="section-tabs" class="tabs" hidden></div>
       <main class="canvas" id="canvas">

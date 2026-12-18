@@ -96,11 +96,13 @@ import {
   type ProcessKind,
   type RuntimeProgress,
   type SettingsTab,
+  type SystemSummary,
   type UpdateProgress,
 } from './types'
 import { navigationIndex } from './ui'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { addSession } from './sessions'
 import './mods.css'
 import './theme.css'
 import './style.css'
@@ -538,6 +540,11 @@ function handleProcessStatus(payload: DiagnosticStatus): void {
       state.shaderResult = { interrupted: state.process.cancelled || state.process.failed }
     }
     state.telemetry.startedAt = null
+    if (wasActive && state.process.kind === 'play') {
+      const record = state.session.record(state.sessionSignature, state.sessionProfile, state.sessionFg)
+      if (record) addSession(record)
+      if (state.tab === 'Perf') renderPane()
+    }
     const hasSummary = state.process.kind === 'shaders' && state.tab === 'Play' &&
       !state.process.failed && !state.process.cancelled && state.shaderStats.newlyTranslated != null
     if (!hasSummary) showProcessResult(state.process)
@@ -627,6 +634,7 @@ async function main(): Promise<void> {
 async function detectHardware(): Promise<void> {
   try {
     state.hardware = await invoke<Hardware>('hardware_info')
+    state.system = await invoke<SystemSummary>('system_summary').catch(() => undefined)
   } finally {
     state.hardwarePending = false
     if (state.tab === 'Play') {

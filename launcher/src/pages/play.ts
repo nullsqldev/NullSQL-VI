@@ -17,6 +17,7 @@ import {
   tx,
 } from '../render'
 import { playWhenDone, shadersReady } from '../preparation'
+import { SessionStats, fgMultiplier } from '../sessions'
 import { ShaderStats } from '../shaderStats'
 import { state } from '../state'
 import { type LogLine, type ProcessKind } from '../types'
@@ -24,9 +25,16 @@ import { esc } from '../ui'
 import { type Page, views } from '../views'
 import { consoleField } from './settings/presets'
 import { firstRunPlayHint, firstRunReady, firstRunSubtitle, renderFirstRunSetup, showFirstRun, updateFirstRunActions } from './first-run'
+import { sessionSignature } from './perf'
 
 function resetLiveMetrics(kind: ProcessKind): void {
   state.telemetry = { startedAt: Date.now(), fps: null, frameMs: null }
+  if (kind === 'play') {
+    state.session = new SessionStats()
+    state.sessionSignature = sessionSignature()
+    state.sessionProfile = state.config.activeProfile
+    state.sessionFg = { mult: fgMultiplier(settingValue('frame_generation')), gen: settingValue('frame_generator') }
+  }
   if (kind === 'play') state.shaderResult = undefined
   if (kind === 'shaders') {
     state.shaderStats = new ShaderStats()
@@ -38,6 +46,7 @@ function ingestLogMetrics(line: LogLine): void {
   const text = line.text
   if (state.process?.active && state.process.kind === 'play') {
     updateFrameMetrics(state.telemetry, text)
+    state.session.ingest(text)
   }
   if (state.process?.active && state.process.kind === 'shaders' && state.shaderStats.ingest(text)) updateShaderDrawer()
 }

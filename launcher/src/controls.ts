@@ -155,6 +155,63 @@ export const launchFields: LaunchFieldMeta[] = [
     ],
   },
   {
+    key: 'dsHapticsGain',
+    label: 'DualSense vibration strength',
+    description: 'How strong the vibration is. Lower it if effects feel too harsh.',
+    control: 'select',
+    choices: [
+      ['-4', 'Soft (-4 dB)'],
+      ['0', 'Light (0 dB)'],
+      ['default', 'Default (+8 dB)'],
+      ['12', 'Strong (+12 dB)'],
+      ['16', 'Very strong (+16 dB)'],
+    ],
+  },
+  {
+    key: 'borderlessMode',
+    label: 'Borderless window',
+    description: 'Auto suits most screens. Try Exact if the taskbar shows over the game, or Stretch if the picture is offset.',
+    control: 'select',
+    choices: [
+      ['auto', 'Auto'],
+      ['exact', 'Exact (cover the whole screen)'],
+      ['composed', 'Composed (a pixel short)'],
+      ['stretch', 'Stretch to the monitor'],
+    ],
+  },
+  {
+    key: 'dlssBiasMask',
+    label: 'DLSS history mask',
+    description: 'Controls which mask DLSS uses to reject old frames. Try Off or Title if you see shimmer or ghosting on fine detail. Auto is best otherwise.',
+    control: 'select',
+    choices: [
+      ['auto', 'Auto'],
+      ['title', "Game's mask only"],
+      ['fallback', 'Luminance fallback only'],
+      ['off', 'Off'],
+    ],
+  },
+  {
+    key: 'secondaryMipBias',
+    label: 'Secondary texture sharpness',
+    description: "Applies the game's own extra texture sharpening to secondary samplers. Turn it off to compare, or if some surfaces look too sharp or shimmer.",
+    control: 'select',
+    choices: [
+      ['on', 'On (default)'],
+      ['off', 'Off'],
+    ],
+  },
+  {
+    key: 'adaptiveMipLimits',
+    label: 'Adaptive texture limits',
+    description: 'Lowers texture detail limits to save video memory. May help on 8 GB cards. If your build does not support it, the game keeps its native limits.',
+    control: 'select',
+    choices: [
+      ['off', 'Off (default)'],
+      ['on', 'On'],
+    ],
+  },
+  {
     key: 'dsHaptics',
     label: 'DualSense Haptics (USB)',
     description: 'Connect by USB for detailed vibration effects.',
@@ -473,6 +530,7 @@ export const keybindGroups: KeybindGroupMeta[] = [
 export const graphicsTabFields: string[] = [
   'console',
   'display_mode',
+  'borderlessMode',
   'hdr',
   'hdr_peak_brightness',
   'hdr_black_level',
@@ -494,7 +552,9 @@ export const graphicsTabFields: string[] = [
 export const hdrSliderFields: string[] = ['hdr_peak_brightness', 'hdr_black_level', 'hdr_brightness', 'hdr_paper_white']
 
 /** Controller settings. */
-export const dualsenseFields: string[] = ['dsInput', 'dsTriggers', 'dsTriggerStrength', 'dsLightbar', 'dsHaptics']
+/** Engine graphics switches shown on the Experimental tab, after the game's own untested settings. */
+export const experimentalLaunchFields: string[] = ['dlssBiasMask', 'secondaryMipBias', 'adaptiveMipLimits']
+export const dualsenseFields: string[] = ['dsInput', 'dsTriggers', 'dsTriggerStrength', 'dsLightbar', 'dsHaptics', 'dsHapticsGain']
 
 /** Response of each controller stick (applied live). */
 export const stickFields: string[] = [
@@ -767,6 +827,10 @@ export const runtimeHighlights: Record<string, string> = {
 
 /* Crisp 1.5px stroke monochrome SVG icons (100% inline, CSP 'self' compliant) */
 export const icons = {
+  repair: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 2.2a3.3 3.3 0 0 0-3.9 4.4L2.2 10.7a1.4 1.4 0 0 0 2 2l4.1-4.1a3.3 3.3 0 0 0 4.4-3.9l-2 2-1.9-.5-.5-1.9z"/></svg>`,
+  monitor: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></svg>`,
+  gallery: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.75"/><circle cx="5.5" cy="6.25" r="1.25"/><path d="m14.25 10.5-3.5-3.5-6.5 6.25"/></svg>`,
+  auto: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13 11 5"/><path d="m10 4 2 2"/><path d="M12.5 1.5v2M11.5 2.5h2M4 2v2M3 3h2M13 10v2M12 11h2"/></svg>`,
   mods: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h2.2a1.4 1.4 0 1 1 2.6 0H10v2.3a1.4 1.4 0 1 1 0 2.6V13H3V5.5Z"/></svg>`,
   setup: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13.2 4v3.6c0 3.1-2.2 5.6-5.2 6.6-3-1-5.2-3.5-5.2-6.6V4L8 1.8Z"/><path d="m5.6 8 1.7 1.7 3.2-3.4"/></svg>`,
   brand: `<svg viewBox="588 545 360 363" aria-hidden="true"><g fill="var(--accent, #ff7412)"><mask id="h5mini" maskUnits="userSpaceOnUse" x="588" y="545" width="360" height="363"><rect x="588" y="545" width="360" height="363" fill="white"/><path fill="black" d="M622 644Q615 621 636 621H690Q708 621 715 640L766 780L825 655Q852 585 916 612Q929 619 922 632Q858 618 835 671Q882 637 907 666Q868 655 814 716Q865 681 893 696Q853 696 798 766Q830 734 875 732L818 841Q807 861 790 861H749Q721 861 708 831Z"/></mask><path mask="url(#h5mini)" d="M588 630Q588 545 673 545H863Q948 545 948 630V823Q948 908 863 908H673Q588 908 588 823Z"/></g></svg>`,

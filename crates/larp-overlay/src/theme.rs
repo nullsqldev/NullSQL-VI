@@ -107,6 +107,7 @@ impl Theme {
         danger: Rgb::hex(0xf87171),
     };
 
+    #[allow(dead_code)]
     const OBSIDIAN: Self = Self {
         bg: Rgb::hex(0x0c0c0c),
         panel: Rgb::hex(0x121212),
@@ -233,6 +234,26 @@ impl Theme {
         danger: Rgb::hex(0x8c3838),
     };
 
+    /// NullSQL: black, white and violet.
+    pub const NULLSQL: Self = Self {
+        bg: Rgb::hex(0x000000),
+        panel: Rgb::hex(0x080808),
+        surface: Rgb::hex(0x111111),
+        hover: Rgb::hex(0x1d1d1d),
+        line: Rgb::hex(0x2c2c2c),
+        line_strong: Rgb::hex(0x6b3fa8),
+        fg: Rgb::hex(0xffffff),
+        muted: Rgb::hex(0xc2c2c2),
+        subtle: Rgb::hex(0x808080),
+        accent: Rgb::hex(0xa855f7),
+        on_accent: Rgb::hex(0x000000),
+        ok: Rgb::hex(0xe9d5ff),
+        warn: Rgb::hex(0xc4b5fd),
+        on_warn: Rgb::hex(0x1a1200),
+        danger: Rgb::hex(0xf472b6),
+    };
+
+    #[allow(dead_code)]
     const INK: Self = Self {
         bg: Rgb::hex(0x000000),
         panel: Rgb::hex(0x080808),
@@ -254,22 +275,22 @@ impl Theme {
     /// The launcher sends `ember;accent=#f97316;...`. A named preset resets
     /// the palette. Apply overrides before choosing text for the coloured fills.
     pub fn parse(spec: &str) -> Self {
-        let mut theme = Self::EMBER;
+        let mut theme = Self::NULLSQL;
         for part in spec.split(';') {
             let (key, value) = part.split_once('=').unwrap_or(("preset", part));
             let value = value.trim();
             let key = key.trim().to_ascii_lowercase();
             if key == "preset" {
                 theme = match value.to_ascii_lowercase().as_str() {
-                    "ember" => Self::EMBER,
-                    "obsidian" => Self::OBSIDIAN,
+                    // NullSQL build: the stock dark presets, and a leftover
+                    // official launcher config, still show the violet palette.
+                    "ember" | "obsidian" | "ink" | "nullsql" => Self::NULLSQL,
                     "paper" => Self::PAPER,
                     "vice" => Self::VICE,
                     "ocean" => Self::OCEAN,
                     "leonida" => Self::LEONIDA,
                     "zinc" => Self::ZINC,
                     "chalk" => Self::CHALK,
-                    "ink" => Self::INK,
                     _ => continue,
                 };
             } else if let Some(rgb) = Rgb::parse(value) {
@@ -302,9 +323,8 @@ impl Theme {
 mod tests {
     use super::*;
 
-    const PRESETS: [&str; 9] = [
-        "ember", "obsidian", "paper", "vice", "ocean", "leonida", "zinc", "chalk", "ink",
-    ];
+    // NullSQL build: ember, obsidian and ink are the violet palette too.
+    const PRESETS: [&str; 7] = ["nullsql", "paper", "vice", "ocean", "leonida", "zinc", "chalk"];
 
     #[test]
     fn secondary_ink_gains_contrast_only_below_default_opacity() {
@@ -402,9 +422,9 @@ mod tests {
 
     #[test]
     fn ignores_unknown_and_malformed_values() {
-        assert_eq!(Theme::parse("unknown"), Theme::EMBER);
+        assert_eq!(Theme::parse("unknown"), Theme::NULLSQL);
         let spec = "ink;;junk;fg=#abc;bg=1€23;warn=+00123;foo=#123456;preset=missing;ok=#000000ff";
-        assert_eq!(Theme::parse(spec), Theme::INK);
+        assert_eq!(Theme::parse(spec), Theme::NULLSQL);
     }
 
     #[test]

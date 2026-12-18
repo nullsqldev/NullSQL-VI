@@ -89,3 +89,44 @@ pub fn ask_overlay_opacity(percent: u32) {
 pub fn overlay_opacity() -> u32 {
     OPACITY.load(Ordering::Relaxed)
 }
+
+/// The screenshot notice's number while it shows at the top, 0 for none.
+static NOTICE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static NOTICE_COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Shows a one-line notice at the top for `duration` (a screenshot was
+/// saved). The shaders' progress owns that place while it shows, so no
+/// notice goes over it.
+pub fn notice(text: &str, duration: std::time::Duration) {
+    if top_shown() && NOTICE.load(Ordering::Acquire) == 0 {
+        return;
+    }
+    let number = NOTICE_COUNT.fetch_add(1, Ordering::AcqRel) + 1;
+    NOTICE.store(number, Ordering::Release);
+    show_progress(larp_overlay::Notice::Progress {
+        headline: text.to_owned(),
+        detail: None,
+        done: None,
+        warning: None,
+    });
+    let _ = std::thread::Builder::new().name("larp-notice".into()).spawn(move || {
+        std::thread::sleep(duration);
+        clear_notice_numbered(number);
+    });
+}
+
+/// Hides the notice at once (before the next screenshot), and nothing else.
+pub fn clear_notice() {
+    clear_notice_numbered(NOTICE.load(Ordering::Acquire));
+}
+
+fn clear_notice_numbered(number: u64) {
+    if number != 0 && NOTICE.compare_exchange(number, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok() {
+        hide_top();
+    }
+}
+
+/// The shaders' progress took the top: the notice's timer must not hide it.
+pub(crate) fn notice_replaced() {
+    NOTICE.store(0, Ordering::Release);
+}
