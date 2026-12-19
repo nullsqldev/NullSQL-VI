@@ -313,11 +313,12 @@ impl Model {
         let imported_dlss = !nvidia && s.frame_generator == "dlss";
         let alternate = imported_dlss || matches!(s.frame_generator.as_str(), "fsr" | "xess");
         if enabled
-            && let Some(i) = ["2x", "3x", "4x"]
+            && let Some(i) = ["2x", "3x", "4x", "5x", "6x", "7x"]
                 .iter()
                 .position(|&mode| mode == s.frame_generation)
         {
-            c.fg = self.fg[if imported_dlss { 0 } else { i }]
+            // NullSQL: past 4x costs what 4x costs.
+            c.fg = self.fg[if imported_dlss { 0 } else { i.min(self.fg.len() - 1) }]
                 + extra
                 + if alternate {
                     self.alternate_generator
