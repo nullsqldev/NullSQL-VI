@@ -62,6 +62,9 @@ const TITLE_CASE: Values = {
   '2x': '2×',
   '3x': '3×',
   '4x': '4×',
+  '5x': '5×',
+  '6x': '6×',
+  '7x': '7×',
   low: 'Low',
   medium: 'Medium',
   high: 'High',
@@ -163,7 +166,7 @@ function frameGenerationOptions(): SegmentedOption[] {
     ? 'FSR Frame Generation supports 2× only.'
     : 'Intel XeSS Frame Generation runs at 2× on NVIDIA/AMD GPUs (3×/4× require Intel Arc).'
   return segmentedTitleControls.frame_generation.map(opt =>
-    opt.value === '3x' || opt.value === '4x' ? { ...opt, disabled: true, title: reason } : opt,
+    opt.value !== 'default' && opt.value !== '2x' ? { ...opt, disabled: true, title: reason } : opt,
   )
 }
 
