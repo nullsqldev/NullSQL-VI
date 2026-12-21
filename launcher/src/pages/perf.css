@@ -1,0 +1,51 @@
+.perf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.perf-table th,
+.perf-table td {
+  padding: 10px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.perf-table th:first-child,
+.perf-table td:first-child {
+  text-align: left;
+}
+
+.perf-table th {
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+
+.perf-table .perf-name {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.perf-table .perf-sub {
+  display: block;
+  color: var(--fg-subtle);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.perf-table tr.is-best td.perf-num {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.perf-empty {
+  padding: 18px 12px;
+  color: var(--fg-muted);
+}
+
+.perf-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}

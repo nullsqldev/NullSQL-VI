@@ -264,6 +264,12 @@ fn validate_selection(config: &Config) -> Result<()> {
         launch.rt == "hardware"
             && TRIGGER_STRENGTHS.contains(&launch.ds_trigger_strength.as_str())
             && LIGHTBAR_MODES.contains(&launch.ds_lightbar.as_str())
+            && (launch.ds_haptics_gain == "default"
+                || launch.ds_haptics_gain.parse::<i32>().is_ok_and(|db| (-24..=24).contains(&db)))
+            && matches!(launch.borderless_mode.as_str(), "auto" | "exact" | "composed" | "stretch")
+            && matches!(launch.dlss_bias_mask.as_str(), "auto" | "off" | "title" | "fallback")
+            && matches!(launch.secondary_mip_bias.as_str(), "on" | "off")
+            && matches!(launch.adaptive_mip_limits.as_str(), "off" | "on")
             && launch
                 .kept_mips_mb
                 .is_none_or(|amount| (1..=config::MAX_BUDGET_MB).contains(&amount)),
