@@ -2453,6 +2453,7 @@ export default {
   "Reading the logs…": "Lecture des logs…",
   "Read: {0}": "Lu : {0}",
   "No game session in the log yet. Play once, then scan again.": "Aucune session de jeu dans le log. Joue une fois, puis analyse à nouveau.",
+  "Everything found has been repaired. Play once, then scan again to check.": "Tout ce qui a été trouvé a été réparé. Joue une fois, puis relance l’analyse pour vérifier.",
   "No problem found in the last session.": "Aucun problème trouvé dans la dernière session.",
   "Hide the notes": "Masquer les notes",
   "Show {0} note(s) for information": "Afficher {0} note(s) pour information",
