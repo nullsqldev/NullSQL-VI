@@ -222,9 +222,3 @@
   place-items: center;
   font-size: 18px;
 }
-
-.rp-advanced summary {
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-}

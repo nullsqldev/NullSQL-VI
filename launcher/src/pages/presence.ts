@@ -228,12 +228,6 @@ function renderPresence(): string {
       ${toggle('showButton', 'Download button', 'Add a "Get VODKA NullSQL" button that links to our releases.', s)}
     </section>
 
-    <details class="rp-section rp-advanced">
-      <summary>${tx('Advanced')}</summary>
-      <label class="rp-field"><span>${tx('Discord application ID')}</span>
-        <input class="input" type="text" inputmode="numeric" maxlength="24" id="rp-app-id" data-rp-text="appId" value="${esc(s.appId)}"></label>
-      <p class="rp-muted">${tx('Use your own Discord application to change the name and pictures. Leave empty for the default.')}</p>
-    </details>
 
   </div>`
 }
