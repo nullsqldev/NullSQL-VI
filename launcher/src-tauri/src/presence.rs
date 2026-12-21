@@ -17,10 +17,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::presence_live::{self, Choices, Shown};
+
 /// The "Grand Theft Auto VI" Discord application of GTA-VI-Rich-Presence.
 pub(crate) const DEFAULT_APP_ID: &str = "1581823566062686361";
 const FILE: &str = "nullsql-presence.json";
-const POLL: Duration = Duration::from_secs(5);
+const POLL: Duration = Duration::from_secs(3);
 const LARGE: &[&str] = &[
     "gtavi_1", "gtavi_2", "gtavi_3", "gtavi_4", "region_vice_city", "region_leonida_keys",
     "region_grassrivers", "region_port_gellhorn", "region_ambrosia", "region_mount_kalaga",
@@ -44,6 +46,15 @@ pub(crate) struct Settings {
     /// A "Get VODKA NullSQL" button on the status.
     pub show_button: bool,
     pub app_id: String,
+    /// Follow the game through VISE: place, vehicle, character, missions.
+    pub auto: bool,
+    /// The region's postcard as the big picture.
+    pub auto_postcard: bool,
+    /// Jason, Lucia or both as the badge and in the text.
+    pub auto_character: bool,
+    pub show_wanted: bool,
+    pub show_speed: bool,
+    pub kmh: bool,
 }
 
 impl Default for Settings {
@@ -58,6 +69,12 @@ impl Default for Settings {
             in_launcher: false,
             show_button: false,
             app_id: DEFAULT_APP_ID.into(),
+            auto: true,
+            auto_postcard: true,
+            auto_character: true,
+            show_wanted: true,
+            show_speed: false,
+            kmh: true,
         }
     }
 }
@@ -100,6 +117,12 @@ pub(crate) struct Status {
     /// What is shown right now: "game", "launcher" or nothing.
     pub showing: Option<String>,
     pub error: Option<String>,
+    /// VISE beside the runner: "missing", "no-script", "waiting" or "live".
+    pub vise: String,
+    /// The first line shown from the game, while it follows the game.
+    pub live: Option<String>,
+    /// The status Discord has now, for the tab's preview.
+    pub activity: Option<Value>,
 }
 
 #[derive(Serialize)]
@@ -169,25 +192,35 @@ fn now_secs() -> u64 {
 }
 
 /// What the status should say, or `None` to clear it.
-pub(crate) fn activity(settings: &Settings, playing_since: Option<u64>, launcher_since: u64) -> Option<Value> {
+pub(crate) fn activity(settings: &Settings, playing_since: Option<u64>, launcher_since: u64, live: Option<&Shown>) -> Option<Value> {
     if !settings.enabled {
         return None;
     }
-    let mut assets = json!({ "large_image": settings.large_image, "large_text": "Grand Theft Auto VI" });
-    if !settings.small_image.is_empty() {
-        let text = match settings.small_image.as_str() {
+    let live = live.filter(|_| settings.auto && playing_since.is_some());
+    let large = live
+        .and_then(|l| l.postcard.as_deref())
+        .filter(|_| settings.auto_postcard)
+        .unwrap_or(&settings.large_image);
+    let small = live
+        .and_then(|l| l.character)
+        .filter(|_| settings.auto_character)
+        .unwrap_or(&settings.small_image);
+    let mut assets = json!({ "large_image": large, "large_text": "Grand Theft Auto VI" });
+    if !small.is_empty() {
+        let text = match small {
             "jason" => "Jason",
             "lucia" => "Lucia",
             "together" => "Jason & Lucia",
             _ => "VODKA — edited by NULLSQL",
         };
-        assets["small_image"] = json!(settings.small_image);
+        assets["small_image"] = json!(small);
         assets["small_text"] = json!(text);
     }
-    let (details, state, since) = match playing_since {
-        Some(since) => (settings.details.as_str(), settings.state.as_str(), since),
-        None if settings.in_launcher => ("In the launcher", "Getting ready to play", launcher_since),
-        None => return None,
+    let (details, state, since) = match (playing_since, live) {
+        (Some(since), Some(live)) => (live.details.as_str(), live.state.as_deref().unwrap_or(settings.state.as_str()), since),
+        (Some(since), None) => (settings.details.as_str(), settings.state.as_str(), since),
+        (None, _) if settings.in_launcher => ("In the launcher", "Getting ready to play", launcher_since),
+        (None, _) => return None,
     };
     let mut activity = json!({ "type": 0, "details": details, "state": state, "assets": assets });
     if settings.show_time {
@@ -305,23 +338,38 @@ impl Client {
 
 // ---- the game ----
 
+/// The game is running, and the folder of its runner when it can be read.
 #[cfg(windows)]
-fn game_running() -> bool {
+fn game_running() -> Option<Option<PathBuf>> {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
     };
-    // SAFETY: a snapshot handle we close; the entry size is set as required.
+    use windows::Win32::System::Threading::{
+        OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    };
+    use windows::core::PWSTR;
+    // SAFETY: a snapshot handle we close; the entry size is set as required;
+    // the process handle is closed and the name buffer outlives the call.
     unsafe {
-        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return false };
+        let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return None };
         let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
-        let mut found = false;
+        let mut found = None;
         if Process32FirstW(snapshot, &mut entry).is_ok() {
             loop {
                 let end = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
                 let name = String::from_utf16_lossy(&entry.szExeFile[..end]).to_ascii_lowercase();
                 if name == "vodka.exe" || name == "game_scarlett_master.exe" {
-                    found = true;
+                    let mut dir = None;
+                    if let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, entry.th32ProcessID) {
+                        let mut buffer = [0u16; 1024];
+                        let mut len = buffer.len() as u32;
+                        if QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(buffer.as_mut_ptr()), &mut len).is_ok() {
+                            dir = PathBuf::from(String::from_utf16_lossy(&buffer[..len as usize])).parent().map(Path::to_path_buf);
+                        }
+                        let _ = CloseHandle(process);
+                    }
+                    found = Some(dir);
                     break;
                 }
                 if Process32NextW(snapshot, &mut entry).is_err() {
@@ -335,29 +383,52 @@ fn game_running() -> bool {
 }
 
 #[cfg(not(windows))]
-fn game_running() -> bool {
+fn game_running() -> Option<Option<PathBuf>> {
     std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|entry| {
         std::fs::read(entry.path().join("cmdline")).is_ok_and(|cmd| {
             let cmd = String::from_utf8_lossy(&cmd).to_ascii_lowercase();
             cmd.contains("vodka.exe") || cmd.contains("game_scarlett_master.exe")
         })
     })
+    .then_some(None)
+}
+
+/// Folders a runner may be in: the game's own, and the launcher's.
+fn runner_dirs(game: Option<&Path>) -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = game.map(Path::to_path_buf).into_iter().collect();
+    if let Some(own) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf))
+        && !dirs.contains(&own)
+    {
+        dirs.push(own);
+    }
+    dirs
 }
 
 fn run(shared: &Shared) {
     let launcher_since = now_secs();
     let mut client: Option<Client> = None;
     let mut playing_since: Option<u64> = None;
+    let mut started: Option<SystemTime> = None;
     let mut sent: Option<Option<Value>> = None;
     loop {
         let settings = shared.settings.lock().unwrap().clone();
-        let playing = game_running();
+        let game = game_running();
+        let playing = game.is_some();
         playing_since = match (playing, playing_since) {
             (true, None) => Some(now_secs()),
             (true, since) => since,
             (false, _) => None,
         };
-        let wanted = activity(&settings, playing_since, launcher_since);
+        started = match (playing, started) {
+            (true, None) => Some(SystemTime::now()),
+            (true, at) => at,
+            (false, _) => None,
+        };
+        let dirs = runner_dirs(game.flatten().as_deref());
+        let (vise, live) = presence_live::read(&dirs, started);
+        let choices = Choices { character: settings.auto_character, wanted: settings.show_wanted, speed: settings.show_speed, kmh: settings.kmh };
+        let shown = live.as_ref().filter(|_| playing).map(|live| presence_live::describe(live, &choices));
+        let wanted = activity(&settings, playing_since, launcher_since, shown.as_ref());
         if client.as_ref().is_some_and(|c| c.app_id != settings.app_id) {
             client = None;
             sent = None;
@@ -400,6 +471,9 @@ fn run(shared: &Shared) {
                 _ => None,
             };
             status.error = if wanted.is_some() { error } else { None };
+            status.vise = vise.word().to_owned();
+            status.activity = sent.clone().flatten();
+            status.live = shown.as_ref().filter(|_| settings.auto).map(|s| s.details.clone());
             if !status.connected && status.error.is_some() {
                 status.user = None;
             }
@@ -438,17 +512,43 @@ mod tests {
     #[test]
     fn the_status_shows_the_game_then_the_launcher_or_nothing() {
         let s = Settings::default();
-        let game = activity(&s, Some(100), 50).unwrap();
+        let game = activity(&s, Some(100), 50, None).unwrap();
         assert_eq!(game["details"], "Exploring Leonida");
         assert_eq!(game["timestamps"]["start"], 100);
         assert_eq!(game["assets"]["small_image"], "runner_vodka");
         assert!(game.get("buttons").is_none());
-        assert_eq!(activity(&s, None, 50), None);
-        let launcher = activity(&Settings { in_launcher: true, show_time: false, show_button: true, ..s.clone() }, None, 50).unwrap();
+        assert_eq!(activity(&s, None, 50, None), None);
+        let launcher = activity(&Settings { in_launcher: true, show_time: false, show_button: true, ..s.clone() }, None, 50, None).unwrap();
         assert_eq!(launcher["details"], "In the launcher");
         assert!(launcher.get("timestamps").is_none());
         assert_eq!(launcher["buttons"][0]["url"], PROJECT_URL);
-        assert_eq!(activity(&Settings { enabled: false, ..s }, Some(1), 1), None);
+        assert_eq!(activity(&Settings { enabled: false, ..s }, Some(1), 1, None), None);
+    }
+
+    #[test]
+    fn the_game_fills_the_status_when_it_follows_the_game() {
+        let s = Settings::default();
+        let live = Shown {
+            details: "Driving a Banshee".into(),
+            state: Some("Ocean Beach · Jason".into()),
+            postcard: Some("region_vice_city".into()),
+            character: Some("jason"),
+        };
+        let a = activity(&s, Some(1), 1, Some(&live)).unwrap();
+        assert_eq!(a["details"], "Driving a Banshee");
+        assert_eq!(a["state"], "Ocean Beach · Jason");
+        assert_eq!(a["assets"]["large_image"], "region_vice_city");
+        assert_eq!(a["assets"]["small_image"], "jason");
+        // Without the choices, the player's own text and pictures stay.
+        let off = Settings { auto: false, ..s.clone() };
+        let a = activity(&off, Some(1), 1, Some(&live)).unwrap();
+        assert_eq!(a["details"], s.details);
+        assert_eq!(a["assets"]["large_image"], "gtavi_1");
+        let no_pictures = Settings { auto_postcard: false, auto_character: false, ..s.clone() };
+        let a = activity(&no_pictures, Some(1), 1, Some(&live)).unwrap();
+        assert_eq!(a["details"], "Driving a Banshee");
+        assert_eq!(a["assets"]["large_image"], "gtavi_1");
+        assert_eq!(a["assets"]["small_image"], "runner_vodka");
     }
 
     #[test]

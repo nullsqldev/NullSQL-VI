@@ -16,6 +16,7 @@ mod memory;
 mod mods;
 mod monitor;
 mod presence;
+mod presence_live;
 mod repair;
 mod pcsetup;
 mod platform;

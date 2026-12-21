@@ -18,6 +18,12 @@ export interface PresenceSettings {
   inLauncher: boolean
   showButton: boolean
   appId: string
+  auto: boolean
+  autoPostcard: boolean
+  autoCharacter: boolean
+  showWanted: boolean
+  showSpeed: boolean
+  kmh: boolean
 }
 
 interface PresenceStatus {
@@ -26,6 +32,16 @@ interface PresenceStatus {
   playing: boolean
   showing?: 'game' | 'launcher' | null
   error?: string | null
+  /** VISE beside the runner. */
+  vise: 'missing' | 'no-script' | 'waiting' | 'live' | ''
+  /** First line from the game, while the status follows it. */
+  live?: string | null
+  /** What Discord shows now. */
+  activity?: {
+    details?: string
+    state?: string
+    assets?: { large_image?: string, small_image?: string }
+  } | null
 }
 
 interface PresenceView {
@@ -143,14 +159,18 @@ function picture(key: string, appId: string, cls: string): string {
 
 function preview(s: PresenceSettings, status: PresenceStatus): string {
   const launcher = !status.playing && s.inLauncher
-  const details = launcher ? t('In the launcher') : s.details
-  const second = launcher ? t('Getting ready to play') : s.state
-  return `<div class="rp-card" aria-label="${esc(t('Preview'))}">
-    <div class="rp-card-head">${tx('Playing a game')}</div>
+  // While the game is followed, show exactly what Discord has.
+  const live = status.live && status.activity ? status.activity : undefined
+  const details = live?.details ?? (launcher ? t('In the launcher') : s.details)
+  const second = live ? live.state ?? '' : launcher ? t('Getting ready to play') : s.state
+  const large = live?.assets?.large_image ?? s.largeImage
+  const small = live ? live.assets?.small_image ?? '' : s.smallImage
+  return `<div class="rp-card${live ? ' is-live' : ''}" aria-label="${esc(t('Preview'))}">
+    <div class="rp-card-head">${tx('Playing a game')}${live ? ` <span class="rp-live">${tx('Live')}</span>` : ''}</div>
     <div class="rp-card-body">
       <div class="rp-art">
-        ${picture(s.largeImage, s.appId, 'rp-large')}
-        ${s.smallImage ? picture(s.smallImage, s.appId, 'rp-small') : ''}
+        ${picture(large, s.appId, 'rp-large')}
+        ${small ? picture(small, s.appId, 'rp-small') : ''}
       </div>
       <div class="rp-lines">
         <strong>Grand Theft Auto VI</strong>
@@ -161,6 +181,19 @@ function preview(s: PresenceSettings, status: PresenceStatus): string {
     </div>
     ${s.showButton ? `<div class="rp-button">${tx('Get VODKA NullSQL')}</div>` : ''}
   </div>`
+}
+
+function viseLine(status: PresenceStatus, s: PresenceSettings): string {
+  const [level, text] = !s.auto
+    ? ['off', t('Off: the status uses your own text and pictures.')]
+    : status.vise === 'live'
+      ? ['ok', t('VISE is running: the status follows the game.')]
+      : status.vise === 'waiting'
+        ? ['idle', t('VISE and the script are installed. The status follows the game once you are in it.')]
+        : status.vise === 'no-script'
+          ? ['warn', t('VISE is installed but not the Rich Presence script (scripts\\discord_rpc.luau).')]
+          : ['warn', t('VISE is not installed next to vodka.exe: the status uses your own text until it is.')]
+  return `<p class="rp-status is-${level}"><span class="rp-dot" aria-hidden="true"></span>${esc(text)}</p>`
 }
 
 function toggle(key: keyof PresenceSettings, label: string, help: string, s: PresenceSettings): string {
@@ -203,7 +236,19 @@ function renderPresence(): string {
     </section>
 
     <section class="rp-section${s.enabled ? '' : ' is-off'}">
-      <h3>${tx('Text')}</h3>
+      ${toggle('auto', 'Follow the game (VISE)', 'Shows where you are, your vehicle, Jason or Lucia, missions and wanted stars, by itself.', s)}
+      ${viseLine(view.status, s)}
+      <div class="rp-sub${s.auto ? '' : ' is-off'}">
+        ${toggle('autoPostcard', 'Region postcard', 'The big picture shows the region you are in.', s)}
+        ${toggle('autoCharacter', 'Character', 'The badge and the text show Jason, Lucia or both.', s)}
+        ${toggle('showWanted', 'Wanted stars', 'Show your wanted level as stars.', s)}
+        ${toggle('showSpeed', 'Speed', 'Show your speed while driving.', s)}
+        ${toggle('kmh', 'Speed in km/h', 'Off: in mph.', s)}
+      </div>
+    </section>
+
+    <section class="rp-section${s.enabled ? '' : ' is-off'}">
+      <h3>${s.auto ? tx('Text when the game is not followed') : tx('Text')}</h3>
       <label class="rp-field"><span>${tx('First line')}</span>
         <input class="input" type="text" maxlength="128" id="rp-details" data-rp-text="details" value="${esc(s.details)}"></label>
       <label class="rp-field"><span>${tx('Second line')}</span>
