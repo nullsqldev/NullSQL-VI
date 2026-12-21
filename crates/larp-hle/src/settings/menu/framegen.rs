@@ -169,7 +169,7 @@ fn limit(live: &Live, c: Choice) -> Report {
         (Backend::Fsr, _) => format!("FSR supports up to {most}x."),
         (Backend::Xess, _) => format!("XeSS supports up to {most}x on this GPU."),
         (Backend::Dlss, DlssStack::Native) if most == 2 => {
-            "On RTX 40, 3x and 4x need Unlock frame generation in the launcher and a restart.".into()
+            "On RTX 40, 3x and above need Unlock frame generation in the launcher and a restart.".into()
         }
         (Backend::Dlss, DlssStack::Int8) => format!("DLSS INT8 supports up to {most}x on this GPU."),
         (Backend::Dlss, _) => format!("DLSS supports up to {most}x on this GPU and driver."),

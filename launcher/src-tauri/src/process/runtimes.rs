@@ -63,6 +63,10 @@ impl<'a> FrameGenChoice<'a> {
             Some("1" | "2" | "2x") => Some("2x"),
             Some("3" | "3x") => Some("3x"),
             Some("4" | "4x") => Some("4x"),
+            // NullSQL: past 4x through the MFG Unlocker.
+            Some("5" | "5x") => Some("5x"),
+            Some("6" | "6x") => Some("6x"),
+            Some("7" | "7x") => Some("7x"),
             _ => None,
         }
         .or_else(|| saved("frame_generation"))
@@ -87,7 +91,7 @@ impl<'a> FrameGenChoice<'a> {
     /// DLSS generates from the first frame. Auto tries DLSS on RTX.
     pub(super) fn starts_dlss(&self) -> bool {
         self.xess.is_none()
-            && matches!(self.multiplier, "2x" | "3x" | "4x")
+            && matches!(self.multiplier, "2x" | "3x" | "4x" | "5x" | "6x" | "7x")
             && matches!(self.generator, DEFAULT | "dlss")
     }
 }
