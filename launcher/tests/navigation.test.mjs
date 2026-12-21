@@ -48,6 +48,10 @@ function fixture() {
     tab: 'Play', icons: {}, canvas, pane, calls,
     playPage: page('play'), settingsPage: page('settings'), benchmarkPage: page('benchmark'), savesPage: page('saves'),
     modsPage: page('mods'), systemPage: page('system'), logsPage: page('logs'),
+    autoConfigPage: page('autoconfig'), galleryPage: page('gallery'), perfPage: page('perf'),
+    monitorPage: page('monitor'), repairPage: page('repair'), presencePage: page('presence'),
+    handlePerfAction: () => false, handleAutoAction: () => false, handleGalleryAction: () => false,
+    handleRepairAction: () => false, resetGallery() {}, resetRepair() {},
     pathStates: { dataDir: { state: 'ok' } },
     el(id) {
       if (id === 'canvas') return canvas
@@ -63,12 +67,12 @@ function fixture() {
     refreshSaveSources: () => calls.push('saves'),
   }
   const ids = runInNewContext(script, state)
-  assert.deepEqual([...runInNewContext('primary', state)], ['Settings', 'Saves', 'Mods', 'System'])
+  assert.deepEqual([...runInNewContext('primary', state)], ['Settings', 'Saves', 'Mods', 'System', 'AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair', 'Presence'])
   const original = state.el
   state.badge = {}
   state.tabSystem = { ...original('tab-System'), setAttribute(k, v) { this[k] = v }, removeAttribute(k) { delete this[k] } }
   state.el = id => id === 'nav-badge-system' ? state.badge : id === 'tab-System' ? state.tabSystem : original(id)
-  assert.deepEqual([...ids], ['Play', 'Settings', 'Benchmark', 'Saves', 'Mods', 'System', 'Logs'])
+  assert.deepEqual([...ids], ['Play', 'AutoConfig', 'Settings', 'Benchmark', 'Saves', 'Mods', 'Gallery', 'Monitor', 'Repair', 'System', 'Logs', 'Perf', 'Presence'])
   for (const id of ids) assert.equal(state.normalizeTab(id), id)
   return state
 }
