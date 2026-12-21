@@ -54,6 +54,20 @@ pub(crate) struct Report {
     /// The files read, with how many lines of each belonged to the last session.
     pub sources: Vec<(String, usize)>,
     pub session_found: bool,
+    /// When the last session started (first game log time, UTC), so the page can
+    /// keep hiding what was repaired after it until the next session.
+    pub session_started: Option<String>,
+}
+
+/// The first `[stderr] 2026-12-19T15:00:41.130250Z` time of a session, up to the seconds.
+pub(crate) fn session_started(session: &str) -> Option<String> {
+    session.lines().find_map(|line| {
+        let time = line.strip_prefix("[stderr] ")?.get(..19)?;
+        let b = time.as_bytes();
+        let ok = b.len() == 19 && b[4] == b'-' && b[7] == b'-' && b[10] == b'T' && b[13] == b':' && b[16] == b':'
+            && b.iter().enumerate().all(|(i, c)| matches!(i, 4 | 7 | 10 | 13 | 16) || c.is_ascii_digit());
+        ok.then(|| format!("{time}Z"))
+    })
 }
 
 fn fix(action: impl Into<String>, label: &'static str) -> Fix {
@@ -375,6 +389,7 @@ pub(crate) fn scan(base: &Path, data_dir: &Path) -> Report {
         }
     };
     report.session_found = session.is_some();
+    report.session_started = session.and_then(session_started);
     if let Some(session) = session {
         let mut lines = 0;
         for line in session.lines() {
@@ -500,5 +515,18 @@ mod tests {
         let (kept, removed) = keep_known("; c\n[s]\nhdr = on\nold_key = 1\n\nfg=x6\r\n", |k| k == "hdr" || k == "fg");
         assert_eq!(kept, "; c\n[s]\nhdr = on\n\nfg=x6\r\n");
         assert_eq!(removed, ["old_key"]);
+    }
+}
+
+#[cfg(test)]
+mod nullsql_session_tests {
+    #[test]
+    fn session_start_is_the_first_game_time() {
+        let text = "[launcher] Play • x
+[stderr] noise
+[stderr] 2026-12-19T15:00:41.130250Z  INFO a
+[stderr] 2026-12-19T15:01:00.0Z b";
+        assert_eq!(super::session_started(text).as_deref(), Some("2026-12-19T15:00:41Z"));
+        assert_eq!(super::session_started("[launcher] Play • x"), None);
     }
 }
