@@ -427,7 +427,9 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   scheduleColorSave()
 }
 
-const primary: Tab[] = ['Settings', 'AutoConfig', 'Saves', 'Mods', 'Gallery', 'Perf', 'Monitor', 'Repair', 'System']
+const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System', 'AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair']
+/** NullSQL's own tabs: the second row when the top bar uses two. */
+const nullsqlTabs: readonly Tab[] = ['AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair']
 const subTabs: Partial<Record<Tab, string[]>> = {
   get System() {
     return state.boot?.platform.actions.includes('benchmark')
@@ -1010,8 +1012,8 @@ function fitTopBar(): void {
   // NullSQL: more tabs than upstream. Shrink them first, then use two rows.
   top.classList.remove('compact-links', 'two-rows')
   if (!overflows()) return
-  top.classList.add('compact-links')
-  if (overflows()) top.classList.add('two-rows')
+  top.classList.add('two-rows')
+  if (nav.scrollWidth > nav.clientWidth + 0.5) top.classList.add('compact-links')
 }
 
 function fitShell(): void {
@@ -1041,7 +1043,7 @@ function mountShell(): void {
         <div class="brand" data-tauri-drag-region aria-label="VODKA edited by NULLSQL">${brandMark}<span class="brand-text" data-tauri-drag-region><b data-tauri-drag-region>VODKA</b><small class="brand-by" data-tauri-drag-region>edited by NULLSQL</small></span></div>
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
-          ${primary.map(id => `<button class="nv" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
+          ${primary.map(id => `${id === nullsqlTabs[0] ? '<span class="nv-break" aria-hidden="true"></span>' : ''}<button class="nv${nullsqlTabs.includes(id) ? ' nv-nullsql' : ''}" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
             aria-selected="${id === primaryTab()}">${tx(pages[id].label)}
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
