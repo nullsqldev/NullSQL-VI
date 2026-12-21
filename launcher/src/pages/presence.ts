@@ -235,7 +235,6 @@ function renderPresence(): string {
       <p class="rp-muted">${tx('Use your own Discord application to change the name and pictures. Leave empty for the default.')}</p>
     </details>
 
-    <p class="rp-credit">${tx('Discord application and pictures from')} <a href="#" data-rp-source>GTA-VI-Rich-Presence</a> (michaelpopi1, GPL-3.0).</p>
   </div>`
 }
 
@@ -267,10 +266,6 @@ function mountPresence(): void {
   for (const button of pane.querySelectorAll<HTMLButtonElement>('[data-rp-idea]')) {
     button.addEventListener('click', () => void save({ ...current(), details: button.dataset.rpIdea ?? '' }, true))
   }
-  pane.querySelector('[data-rp-source]')?.addEventListener('click', event => {
-    event.preventDefault()
-    void invoke('open_link', { name: 'rich-presence' }).catch(error => setNotice(error, true))
-  })
 }
 
 export const presencePage: Page = { render: renderPresence, mounted: mountPresence, restoreFocus: true }

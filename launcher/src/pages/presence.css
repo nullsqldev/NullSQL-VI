@@ -20,15 +20,11 @@
 }
 
 .rp-intro p,
-.rp-muted,
-.rp-credit {
+.rp-muted {
   margin: 0;
   color: var(--fg-muted);
   font-size: 13px;
 }
-
-.rp-credit { font-size: 12px; }
-.rp-credit a { color: var(--accent); }
 
 .rp-status {
   display: inline-flex;
