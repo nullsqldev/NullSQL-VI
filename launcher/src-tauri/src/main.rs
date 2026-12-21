@@ -15,6 +15,7 @@ mod instance;
 mod memory;
 mod mods;
 mod monitor;
+mod presence;
 mod repair;
 mod pcsetup;
 mod platform;
@@ -208,6 +209,16 @@ async fn repair_scan(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<rep
 fn repair_clean_settings(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<String> {
     let _lock = settings_write(&state.settings_io)?;
     reply(config::data_dir(&data_dir).and_then(|dir| repair::clean_settings(&dir)))
+}
+
+#[tauri::command]
+fn presence_get() -> presence::View {
+    presence::view()
+}
+
+#[tauri::command]
+fn presence_set(settings: presence::Settings) -> Reply<presence::View> {
+    presence::save(settings)
 }
 
 #[tauri::command]
@@ -788,6 +799,7 @@ async fn install_update(
 
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
+    ("rich-presence", "https://github.com/michaelpopi1/GTA-VI-Rich-Presence"),
     ("sdk-license", "https://learn.microsoft.com/legal/windows-sdk/license"),
     ("releases", "https://git.gtahub.st/skuza/vodka/releases"),
     ("report-issue", diagnostics::ISSUE_URL),
@@ -1065,8 +1077,10 @@ fn finish_close(
 
 fn setup_launcher(app: &AppHandle) -> Result<()> {
     let base = platform::base_dir(&shortcut::launcher_path(app)?, || Ok(app.path().app_config_dir()?))?;
-    app.manage(Launcher::new(base));
+    app.manage(Launcher::new(base.clone()));
     instance::enter(app)?;
+    // NullSQL: Discord Rich Presence, after the single-instance check.
+    presence::start(&base);
     if platform::UPDATES { updater::cleanup_old_launcher(); }
     let play = std::env::args_os().nth(1).is_some_and(|arg| arg == quick_play::ARG);
     quick_play::start(app, play)
@@ -1138,6 +1152,8 @@ fn main() {
             displays::game_displays,
             system_summary,
             monitor_sample,
+            presence_get,
+            presence_set,
             repair_scan,
             repair_clean_settings,
             check_path,

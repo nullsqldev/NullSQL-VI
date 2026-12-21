@@ -18,6 +18,7 @@ import { autoConfigPage, handleAutoAction } from './pages/autoconfig'
 import { galleryPage, handleGalleryAction, resetGallery } from './pages/gallery'
 import { monitorPage } from './pages/monitor'
 import { handleRepairAction, repairPage, resetRepair } from './pages/repair'
+import { presencePage } from './pages/presence'
 import { handlePerfAction, perfPage } from './pages/perf'
 import { logsPage, renderLogActions, runLogAction } from './pages/logs'
 import { benchmarkPage } from './pages/benchmark'
@@ -90,6 +91,7 @@ const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
   System: { label: 'System', icon: icons.setup, page: systemPage },
   Logs: { label: 'Logs', icon: icons.console, page: logsPage },
   Perf: { label: 'Performance', icon: icons.setup, page: perfPage },
+  Presence: { label: 'Discord', icon: icons.discord, page: presencePage },
 }
 
 const app = document.querySelector<HTMLDivElement>('#app')!
@@ -183,6 +185,8 @@ function getTopbarSubtitle(): string {
       return t('Pick a goal and VODKA builds a config that fits your PC.')
     case 'Perf':
       return t('Average FPS and 1% lows of your play sessions, grouped by settings.')
+    case 'Presence':
+      return t('Show Grand Theft Auto VI on your Discord profile while you play.')
   }
 }
 
@@ -432,9 +436,9 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   scheduleColorSave()
 }
 
-const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System', 'AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair']
+const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System', 'AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair', 'Presence']
 /** NullSQL's own tabs: the second row when the top bar uses two. */
-const nullsqlTabs: readonly Tab[] = ['AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair']
+const nullsqlTabs: readonly Tab[] = ['AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair', 'Presence']
 const subTabs: Partial<Record<Tab, string[]>> = {
   get System() {
     return state.boot?.platform.actions.includes('benchmark')
@@ -656,6 +660,7 @@ function normalizeTab(value: string): Tab {
     case 'Gallery':
     case 'Monitor':
     case 'Repair':
+    case 'Presence':
     case 'Perf': return value
     default: return 'Settings'
   }
