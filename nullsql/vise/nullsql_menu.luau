@@ -32,6 +32,7 @@ type Row = {
     label: string,
     hint: string?,
     page: number?, -- for "page": the page it opens
+    icon: string?, -- for "page": drawn in front of the label
 }
 
 type Page = { title: string, rows: { Row } }
@@ -39,10 +40,10 @@ type Page = { title: string, rows: { Row } }
 -- Page 1 lists the categories; each opens its own page of options.
 local PAGES: { Page } = {
     { title = "Categories", rows = {
-        { kind = "page", label = "Player", hint = "God mode, health, stamina, breath, wanted level.", page = 2 },
-        { kind = "page", label = "Weapons", hint = "Infinite ammo.", page = 3 },
-        { kind = "page", label = "Vehicle", hint = "Indestructible vehicle and repairs.", page = 4 },
-        { kind = "page", label = "Quick actions", hint = "Full health, clear wanted level.", page = 5 },
+        { kind = "page", icon = "player", label = "Player", hint = "God mode, health, stamina, breath, wanted level.", page = 2 },
+        { kind = "page", icon = "weapon", label = "Weapons", hint = "Infinite ammo.", page = 3 },
+        { kind = "page", icon = "vehicle", label = "Vehicle", hint = "Indestructible vehicle and repairs.", page = 4 },
+        { kind = "page", icon = "quick", label = "Quick actions", hint = "Full health, clear wanted level.", page = 5 },
     } },
     { title = "Player", rows = {
         { kind = "toggle", id = "god", label = "God mode", hint = "Nothing can hurt you." },
@@ -472,6 +473,47 @@ local function measure(s: string, f: number?): (number, number)
     return vise.ui.measure_text(s, f)
 end
 
+local function line(x1: number, y1: number, x2: number, y2: number, c: { number }, t: number)
+    vise.ui.draw_line(x1, y1, x2, y2, c[1], c[2], c[3], c[4], t)
+end
+
+-- ">" made of two strokes: the overlay loads only plain letters from the font.
+local function chevron(cx: number, cy: number, u: number, c: { number })
+    line(cx - 3 * u, cy - 6 * u, cx + 3 * u, cy, c, 2 * u)
+    line(cx + 3 * u, cy, cx - 3 * u, cy + 6 * u, c, 2 * u)
+end
+
+-- Category icons, about 20 units wide, centred on (cx, cy), drawn with shapes.
+local function icon(kind: string, cx: number, cy: number, u: number, c: { number })
+    local t = 1.8 * u
+    if kind == "player" then
+        -- Head and shoulders.
+        outline(cx - 4 * u, cy - 9 * u, 8 * u, 8 * u, c, 4 * u, t)
+        outline(cx - 8 * u, cy + 1 * u, 16 * u, 9 * u, c, 5 * u, t)
+    elseif kind == "weapon" then
+        -- A crosshair.
+        outline(cx - 7 * u, cy - 7 * u, 14 * u, 14 * u, c, 7 * u, t)
+        line(cx, cy - 10 * u, cx, cy - 4 * u, c, t)
+        line(cx, cy + 4 * u, cx, cy + 10 * u, c, t)
+        line(cx - 10 * u, cy, cx - 4 * u, cy, c, t)
+        line(cx + 4 * u, cy, cx + 10 * u, cy, c, t)
+        rect(cx - 1.5 * u, cy - 1.5 * u, 3 * u, 3 * u, c, 1.5 * u)
+    elseif kind == "vehicle" then
+        -- A car from the side: cabin, body and two wheels.
+        line(cx - 5 * u, cy - 1 * u, cx - 2 * u, cy - 7 * u, c, t)
+        line(cx - 2 * u, cy - 7 * u, cx + 4 * u, cy - 7 * u, c, t)
+        line(cx + 4 * u, cy - 7 * u, cx + 7 * u, cy - 1 * u, c, t)
+        outline(cx - 10 * u, cy - 1 * u, 20 * u, 7 * u, c, 3 * u, t)
+        rect(cx - 7 * u, cy + 4 * u, 5 * u, 5 * u, c, 2.5 * u)
+        rect(cx + 2 * u, cy + 4 * u, 5 * u, 5 * u, c, 2.5 * u)
+    else
+        -- A lightning bolt.
+        line(cx + 3 * u, cy - 10 * u, cx - 5 * u, cy + 1 * u, c, t)
+        line(cx - 5 * u, cy + 1 * u, cx + 4 * u, cy - 1 * u, c, t)
+        line(cx + 4 * u, cy - 1 * u, cx - 3 * u, cy + 10 * u, c, t)
+    end
+end
+
 -- A switch like the launcher's: a rounded track with a round knob.
 local function switch(x: number, y: number, u: number, state: boolean)
     local w, h = 38 * u, 20 * u
@@ -547,12 +589,16 @@ vise.ui.on_hud(function()
             rect(x + 8 * u, yy + 11 * u, 3 * u, row_h - 22 * u, C.accent, 1.5 * u)
         end
         local _, lh = measure(row.label, row_f)
-        text(x + pad + 6 * u, yy + (row_h - lh) / 2, row.label, if active then C.fg else C.muted, row_f)
+        local lx = x + pad + 6 * u
+        if row.icon ~= nil then
+            icon(row.icon, lx + 10 * u, yy + row_h / 2, u, if active then C.accent else C.muted)
+            lx += 32 * u
+        end
+        text(lx, yy + (row_h - lh) / 2, row.label, if active then C.fg else C.muted, row_f)
         if row.kind == "toggle" then
             switch(x + w - pad - 44 * u, yy + (row_h - 20 * u) / 2, u, on[row.id or ""] == true)
         elseif row.kind == "page" then
-            local _, ah = measure("›", title_f)
-            text(x + w - pad - 12 * u, yy + (row_h - ah) / 2, "›", if active then C.accent else C.subtle, title_f)
+            chevron(x + w - pad - 8 * u, yy + row_h / 2, u, if active then C.accent else C.subtle)
             local n, total = count_on(row.page or 1)
             if total > 0 then
                 local word = n .. " / " .. total .. " on"
@@ -578,7 +624,7 @@ vise.ui.on_hud(function()
     rect(x + pad, fy, w - 2 * pad, 1, C.border)
     local hint = list[selected[page]].hint or ""
     text(x + pad, fy + 12 * u, hint, C.muted, small_f)
-    local keys = if page == 1 then "↑↓ Move   Enter Open   F2 Close" else "↑↓ Move   Enter Switch   Backspace Back"
+    local keys = if page == 1 then "Up/Down Move   Enter Open   F2 Close" else "Up/Down Move   Enter Switch   Backspace Back"
     text(x + pad, fy + 40 * u, keys, C.subtle, small_f)
 end)
 
