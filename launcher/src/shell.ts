@@ -434,6 +434,8 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
 const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System', 'AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair', 'Presence']
 /** NullSQL's own tabs: the second row when the top bar uses two. */
 const nullsqlTabs: readonly Tab[] = ['AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair', 'Presence']
+// The tabs wrap onto a second row here, so both rows hold five.
+const ROW_BREAK: Tab = 'Gallery'
 const subTabs: Partial<Record<Tab, string[]>> = {
   get System() {
     return state.boot?.platform.actions.includes('benchmark')
@@ -1050,7 +1052,7 @@ function mountShell(): void {
         <div class="brand" data-tauri-drag-region aria-label="VODKA edited by NULLSQL">${brandMark}<span class="brand-text" data-tauri-drag-region><b data-tauri-drag-region>VODKA</b><small class="brand-by" data-tauri-drag-region>edited by NULLSQL</small></span></div>
         <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
-          ${primary.map(id => `${id === nullsqlTabs[0] ? '<span class="nv-break" aria-hidden="true"></span>' : ''}<button class="nv${nullsqlTabs.includes(id) ? ' nv-nullsql' : ''}" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
+          ${primary.map(id => `${id === ROW_BREAK ? '<span class="nv-break" aria-hidden="true"></span>' : ''}<button class="nv${nullsqlTabs.includes(id) ? ' nv-nullsql' : ''}" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
             aria-selected="${id === primaryTab()}">${tx(pages[id].label)}
             ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
           </button>`).join('')}
