@@ -36,6 +36,7 @@ interface RepairReport {
   findings: RepairFinding[]
   sources: [string, number][]
   sessionFound: boolean
+  sessionStarted?: string | null
 }
 
 /** What the page asks the shell to do for repairs that live elsewhere. */
@@ -51,6 +52,54 @@ let busy: string | undefined
 let showInfo = false
 /** Repairs done since the last scan, by `finding:fix` key, with their result. */
 let done: Record<string, string> = {}
+
+/** NullSQL: findings repaired here stay hidden until a new game session starts after the repair. */
+const FIXED_KEY = 'nullsql.repair.fixed'
+
+function findingKey(finding: RepairFinding): string {
+  return `${finding.id}|${finding.subject ?? ''}`
+}
+
+function readFixed(): Record<string, string> {
+  try {
+    const value = JSON.parse(localStorage.getItem(FIXED_KEY) ?? '{}')
+    return value && typeof value === 'object' ? value as Record<string, string> : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeFixed(fixed: Record<string, string>): void {
+  try { localStorage.setItem(FIXED_KEY, JSON.stringify(fixed)) } catch { /* storage full or off */ }
+}
+
+/** Whether a repair done at `fixedAt` still covers the session that produced the finding. */
+export function stillFixed(fixedAt: string | undefined, sessionStarted: string | null | undefined): boolean {
+  if (!fixedAt) return false
+  if (!sessionStarted) return true
+  const fixed = Date.parse(fixedAt)
+  const started = Date.parse(sessionStarted)
+  return Number.isNaN(started) || Number.isNaN(fixed) || fixed >= started
+}
+
+function isHidden(finding: RepairFinding): boolean {
+  return stillFixed(readFixed()[findingKey(finding)], report?.sessionStarted)
+}
+
+function markFixed(finding: RepairFinding): void {
+  const fixed = readFixed()
+  fixed[findingKey(finding)] = new Date().toISOString()
+  // Forget repairs older than the session in the log: a new session found them again or not at all.
+  for (const [key, at] of Object.entries(fixed)) {
+    if (!stillFixed(at, report?.sessionStarted)) delete fixed[key]
+  }
+  writeFixed(fixed)
+}
+
+/** A repair that changed something here; one that only opens a page or a link does not hide the finding. */
+function repaired(fix: RepairFix): boolean {
+  return isQuick(fix) || fix.action.startsWith('pc:')
+}
 
 function redraw(): void {
   if (state.tab === 'Repair') views.renderPane()
@@ -134,7 +183,10 @@ async function apply(findingIndex: number, fixIndex: number, host: RepairHost): 
   redraw()
   try {
     const result = await runFix(fix, host)
-    if (result !== undefined) done[key] = result
+    if (result !== undefined) {
+      done[key] = result
+      if (repaired(fix)) markFixed(finding)
+    }
   } catch (error) {
     done[key] = String(error)
     setNotice(error, true)
@@ -149,7 +201,7 @@ async function applyQuick(): Promise<void> {
   const seen = new Set<string>()
   const list: [number, number][] = []
   report.findings.forEach((finding, i) => finding.fixes.forEach((fix, j) => {
-    if (finding.severity !== 'info' && isQuick(fix) && !seen.has(fix.action) && !done[`${i}:${j}`]) {
+    if (finding.severity !== 'info' && isQuick(fix) && !seen.has(fix.action) && !done[`${i}:${j}`] && !isHidden(finding)) {
       seen.add(fix.action)
       list.push([i, j])
     }
@@ -163,6 +215,7 @@ async function applyQuick(): Promise<void> {
     const fix = report.findings[i].fixes[j]
     try {
       done[`${i}:${j}`] = await runFix(fix, { run: async () => undefined, go: () => undefined }) ?? t('Done')
+      markFixed(report.findings[i])
     } catch (error) {
       done[`${i}:${j}`] = String(error)
     }
@@ -209,15 +262,15 @@ function renderRepair(): string {
       <p>${tx('Reads the log of the last game session and settings.ini, finds the errors that keep the game or one of its features from working, and repairs what can be repaired here. Crashes stay in the crash report.')}</p>
       <div class="rep-actions">
         <button type="button" class="btn sm" data-action="repair-scan"${loading || busy ? ' disabled' : ''}>${tx('Scan again')}</button>
-        <button type="button" class="btn sm primary" data-action="repair-quick"${!report || busy || !report.findings.some(f => f.severity !== 'info' && f.fixes.some(isQuick)) ? ' disabled' : ''}>${tx('Repair everything simple')}</button>
+        <button type="button" class="btn sm primary" data-action="repair-quick"${!report || busy || !report.findings.some(f => f.severity !== 'info' && !isHidden(f) && f.fixes.some(isQuick)) ? ' disabled' : ''}>${tx('Repair everything simple')}</button>
       </div>
     </div>`
   if (!report) return `<div class="rep-page">${head}<p class="rep-empty">${tx('Reading the logs…')}</p></div>`
-  const shown = report.findings.map((finding, index) => ({ finding, index }))
+  const shown = report.findings.map((finding, index) => ({ finding, index })).filter(entry => !isHidden(entry.finding))
   const problems = shown.filter(entry => entry.finding.severity !== 'info')
   const info = shown.filter(entry => entry.finding.severity === 'info')
   const counts = (['blocking', 'warning', 'info'] as Severity[]).map(level => {
-    const n = report!.findings.filter(f => f.severity === level).length
+    const n = shown.filter(entry => entry.finding.severity === level).length
     return `<span class="rep-count is-${level}"><strong>${n}</strong> ${tx(severityText[level])}</span>`
   }).join('')
   const sources = report.sources.map(([name, lines]) => `${esc(name)} (${lines})`).join(', ')
@@ -225,7 +278,7 @@ function renderRepair(): string {
     ${head}
     <div class="rep-summary">${counts}</div>
     <p class="rep-sources">${report.sessionFound ? tx('Read: {0}', sources) : tx('No game session in the log yet. Play once, then scan again.')}</p>
-    ${problems.length ? problems.map(({ finding, index }) => renderFinding(finding, index)).join('') : `<p class="rep-ok">${tx('No problem found in the last session.')}</p>`}
+    ${problems.length ? problems.map(({ finding, index }) => renderFinding(finding, index)).join('') : `<p class="rep-ok">${report.findings.some(f => f.severity !== 'info' && isHidden(f)) ? tx('Everything found has been repaired. Play once, then scan again to check.') : tx('No problem found in the last session.')}</p>`}
     ${info.length ? `<button type="button" class="link-btn rep-more" data-action="repair-info">${showInfo ? tx('Hide the notes') : tx('Show {0} note(s) for information', info.length)}</button>` : ''}
     ${showInfo ? info.map(({ finding, index }) => renderFinding(finding, index)).join('') : ''}
   </div>`
