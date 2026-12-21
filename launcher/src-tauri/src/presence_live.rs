@@ -1,8 +1,8 @@
 //! NullSQL: live game data for the Discord status, from VISE.
 //!
-//! GTA-VI-Rich-Presence's `discord_rpc.luau` (michaelpopi1, GPL-3.0) runs in
+//! GTA-VI-Rich-Presence's script (`discord_rpc.luau`, shipped as `nullsql_discord.luau`) (michaelpopi1, GPL-3.0) runs in
 //! the game under VISE and writes what the player is doing to
-//! `scripts/.data/discord_rpc.json` beside the runner. Here that snapshot is
+//! `scripts/.data/nullsql_discord.json` beside the runner. Here that snapshot is
 //! read and turned into the two lines and pictures of the status, with that
 //! project's map regions, places and vehicle names (`data/rich-presence`).
 
@@ -143,7 +143,7 @@ pub(crate) fn vehicle_phrase(verb: &str, name: &str) -> String {
 pub(crate) fn snapshot_paths(runner_dirs: &[PathBuf]) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     for dir in runner_dirs {
-        let path = dir.join("scripts").join(".data").join("discord_rpc.json");
+        let path = dir.join("scripts").join(".data").join("nullsql_discord.json");
         if !out.contains(&path) {
             out.push(path);
         }
@@ -180,7 +180,7 @@ pub(crate) fn read(runner_dirs: &[PathBuf], since: Option<SystemTime>) -> (Vise,
     for dir in runner_dirs {
         if dir.join("vise_core.dll").is_file() || dir.join("libvise_core.so").is_file() {
             vise = vise.max_with(Vise::NoScript);
-            if dir.join("scripts").join("discord_rpc.luau").is_file() {
+            if dir.join("scripts").join("nullsql_discord.luau").is_file() {
                 vise = vise.max_with(Vise::Waiting);
             }
         }
@@ -425,9 +425,9 @@ mod tests {
         std::fs::create_dir_all(&data).unwrap();
         std::fs::write(dir.join("vise_core.dll"), b"").unwrap();
         assert_eq!(read(std::slice::from_ref(&dir), None).0, Vise::NoScript);
-        std::fs::write(dir.join("scripts").join("discord_rpc.luau"), b"").unwrap();
+        std::fs::write(dir.join("scripts").join("nullsql_discord.luau"), b"").unwrap();
         assert_eq!(read(std::slice::from_ref(&dir), None).0, Vise::Waiting);
-        std::fs::write(data.join("discord_rpc.json"), br#"{"live":{"active":true,"online":true,"region":"Hamlet"}}"#).unwrap();
+        std::fs::write(data.join("nullsql_discord.json"), br#"{"live":{"active":true,"online":true,"region":"Hamlet"}}"#).unwrap();
         let (vise, live) = read(std::slice::from_ref(&dir), Some(SystemTime::now() - Duration::from_secs(60)));
         assert_eq!(vise, Vise::Live);
         assert_eq!(live.unwrap()["region"], "Hamlet");
