@@ -2749,6 +2749,7 @@ fn progress(baseline: ProgressCounts) {
             let state = (text, made, of, pressure);
             if visible && shown != Some(state) {
                 shown = Some(state);
+                crate::overlay::notice_replaced();
                 crate::overlay::show_progress(progress_panel(text, made, of, pressure));
             } else if !visible && shown.take().is_some() {
                 crate::overlay::hide_top();

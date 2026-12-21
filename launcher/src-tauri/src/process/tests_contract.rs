@@ -65,7 +65,7 @@ fn play() -> Env {
         ("LARP_DS_TRIGGER_STRENGTH", "strong"),
         ("LARP_LAZY_PIPELINES", "0"),
         ("LARP_MNK_BINDINGS", "@/game $ 雪/bindings.ini"),
-        ("LARP_OVERLAY_THEME", "ember"),
+        ("LARP_OVERLAY_THEME", "obsidian;accent=#a855f7;accent-fg=#ffffff;bg=#000000;bg-elevated=#080808;border=#2c2c2c;border-strong=#6b3fa8;danger=#f472b6;fg=#ffffff;fg-muted=#c2c2c2;fg-subtle=#808080;ok=#e9d5ff;surface=#111111;surface-hover=#1d1d1d;warn=#c4b5fd"),
         ("LARP_RAIN_FIX", "1"),
     ]);
     env
@@ -277,7 +277,7 @@ fn configured_play_and_balanced_have_distinct_environment_contracts() {
         ("LARP_LAZY_PIPELINES", "1"),
         ("LARP_MNK_BINDINGS", "@/custom.ini"),
         ("LARP_NO_TEARING", "1"),
-        ("LARP_OVERLAY_THEME", "ember;accent=#abcdef"),
+        ("LARP_OVERLAY_THEME", "obsidian;accent=#a855f7;accent-fg=#ffffff;bg=#000000;bg-elevated=#080808;border=#2c2c2c;border-strong=#6b3fa8;danger=#f472b6;fg=#ffffff;fg-muted=#c2c2c2;fg-subtle=#808080;ok=#e9d5ff;surface=#111111;surface-hover=#1d1d1d;warn=#c4b5fd"),
         ("LARP_OWNED", "9PN4LLBR8RCH,9PLVSSH8849X"),
         ("LARP_RAIN_FIX", "0"),
         ("LARP_SUBRENDER_WORKERS", "5"),
@@ -537,6 +537,7 @@ const MANAGED: &str = "
     WEATHER_FIX RAIN_FIX DS_TRIGGERS DS_HAPTICS DS_TRIGGER_STRENGTH DS_LIGHTBAR MIP_BIAS
     SECONDARY_MIP_BIAS ANISO_16 FULL_REFLECTIONS
     KEPT_MIPS_MB DSTORAGE_CACHE_GB RESOLUTION DISPLAY_MODE HDR HDR_PAPER_WHITE FRAME_RATE FRAME_PACING UPSCALER
+    HAPTICS_GAIN_DB BORDERLESS_EXACT BORDERLESS_COMPOSED BORDERLESS_STRETCH DLSS_BIAS_MASK ADAPTIVE_MIP_LIMITS
     UPSCALER_SCALE SHARPENING SHARPENER RR RR_RAW FRAME_GENERATION FRAME_GENERATOR REFLEX
     FRAME_WARP_MAX_DEG TEXTURE_DETAIL DEPTH_OF_FIELD FIRST_PERSON VIGNETTE AIM_VIGNETTE DARK_EDGES
     HEAT_HAZE DRAW_SCALE CROWD_DENSITY TRAFFIC_DENSITY PANEL_SCALE PANEL_KEY COLOR_FILTER";

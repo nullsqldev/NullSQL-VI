@@ -122,6 +122,16 @@ pub struct LaunchOptions {
     pub ds_trigger_strength: String,
     pub ds_lightbar: String,
     pub ds_haptics: bool,
+    /// DualSense vibration strength in dB (`default`, or a whole number from -24 to 24).
+    pub ds_haptics_gain: String,
+    /// How the borderless window covers the screen: `auto`, `exact`, `composed` or `stretch`.
+    pub borderless_mode: String,
+    /// DLSS history mask source: `auto`, `off`, `title` or `fallback`.
+    pub dlss_bias_mask: String,
+    /// Secondary sampler mip bias: `on` or `off`.
+    pub secondary_mip_bias: String,
+    /// Lower texture mip limits to save video memory: `off` or `on`.
+    pub adaptive_mip_limits: String,
     pub dstorage_cache_gb: Option<u64>,
     pub use_mfg_unlocker: bool,
     pub mfg_unlocker: PathBuf,
@@ -207,6 +217,11 @@ impl Default for LaunchOptions {
             ds_trigger_strength: "strong".into(),
             ds_lightbar: "dynamic".into(),
             ds_haptics: true,
+            ds_haptics_gain: "default".into(),
+            borderless_mode: "auto".into(),
+            dlss_bias_mask: "auto".into(),
+            secondary_mip_bias: "on".into(),
+            adaptive_mip_limits: "off".into(),
             dstorage_cache_gb: None,
             use_mfg_unlocker: true,
             mfg_unlocker: PathBuf::new(),
