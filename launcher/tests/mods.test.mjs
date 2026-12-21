@@ -178,6 +178,18 @@ test('mod profile buttons escape names, highlight one selection and respect lock
   assert.doesNotMatch(empty, /mods-delete|mods-rename/)
 })
 
+test('NullSQL extras show plain names and hide the parts of VISE', () => {
+  const list = fixture()
+  list.vise = { enabled: true, canToggle: true, pluginsDir: 'plugins', scriptsDir: 'scripts', watch: true,
+    plugins: ['vise-luau.asi', 'vise-vfs.asi', 'NativeQuit.asi'].map(name => ({ name, enabled: true })),
+    scripts: [{ name: 'nullsql_menu.luau', enabled: false }, { name: 'nullsql_discord.luau', enabled: true }] }
+  const html = renderMods(list, '', false, false)
+  for (const word of ['NullSQL extras', 'NullSQL menu', 'Discord status', 'Quit from the pause menu']) assert.ok(html.includes(word))
+  assert.doesNotMatch(html, /vise-luau|vise-vfs|Script engine|mods-open-plugins/)
+  list.vise.plugins[0].enabled = false
+  assert.match(renderMods(list, '', false, false), /Script engine/)
+})
+
 const packages = ['agility', 'sdl', 'dlss', 'dlss-int8', 'dlss-rr', 'dlss-latewarp', 'streamline', 'mfg', 'fsr', 'xess']
   .map(id => ({ id, status: 'Verified' }))
 const settings = { upscaler: 'default', generator: 'default', generation: 'off', int8: false, rr: 'off', unlocker: false, frameWarp: 'off' }

@@ -393,7 +393,7 @@ local function font(weight: string, px: number): number?
     local key = weight .. ":" .. math.floor(px + 0.5)
     local id = fonts[key]
     if id == nil then
-        local loaded = vise.ui.load_font("fonts/nullsql-archivo-" .. weight .. ".ttf", math.clamp(px, 6, 128))
+        local loaded = vise.ui.load_font("lib/nullsql-archivo-" .. weight .. ".ttf", math.clamp(px, 6, 128))
         if loaded == nil then
             return nil
         end

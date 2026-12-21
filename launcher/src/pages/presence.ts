@@ -187,12 +187,12 @@ function viseLine(status: PresenceStatus, s: PresenceSettings): string {
   const [level, text] = !s.auto
     ? ['off', t('Off: the status uses your own text and pictures.')]
     : status.vise === 'live'
-      ? ['ok', t('VISE is running: the status follows the game.')]
+      ? ['ok', t('The status follows the game.')]
       : status.vise === 'waiting'
-        ? ['idle', t('VISE and the script are installed. The status follows the game once you are in it.')]
+        ? ['idle', t('Ready: the status follows the game once you are in it.')]
         : status.vise === 'no-script'
-          ? ['warn', t('VISE is installed but not the Rich Presence script (scripts\\discord_rpc.luau).')]
-          : ['warn', t('VISE is not installed next to vodka.exe: the status uses your own text until it is.')]
+          ? ['warn', t('Turn on Discord status in Mods → NullSQL extras.')]
+          : ['warn', t('NullSQL extras are not installed next to vodka.exe: the status uses your own text.')]
   return `<p class="rp-status is-${level}"><span class="rp-dot" aria-hidden="true"></span>${esc(text)}</p>`
 }
 
@@ -236,7 +236,7 @@ function renderPresence(): string {
     </section>
 
     <section class="rp-section${s.enabled ? '' : ' is-off'}">
-      ${toggle('auto', 'Follow the game (VISE)', 'Shows where you are, your vehicle, Jason or Lucia, missions and wanted stars, by itself.', s)}
+      ${toggle('auto', 'Follow the game', 'Shows where you are, your vehicle, Jason or Lucia, missions and wanted stars, by itself.', s)}
       ${viseLine(view.status, s)}
       <div class="rp-sub${s.auto ? '' : ' is-off'}">
         ${toggle('autoPostcard', 'Region postcard', 'The big picture shows the region you are in.', s)}

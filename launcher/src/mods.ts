@@ -28,6 +28,17 @@ export type ModChange =
   | { kind: 'file'; path: string }
   | { kind: 'plugin' | 'script'; name: string }
 
+// The extras shipped with NullSQL get a plain name. VISE's own parts stay
+// out of the list: they are switched with "NullSQL extras" as a whole.
+const EXTRAS: Record<string, [string, string]> = {
+  'nullsql_menu.luau': ['NullSQL menu', 'God mode, infinite ammo and more. F4 in game.'],
+  'nullsql_discord.luau': ['Discord status', 'Tells the Discord tab where you are in the game.'],
+  'nativequit.asi': ['Quit from the pause menu', 'Adds Quit Game to the pause menu.'],
+  'vise-luau.asi': ['Script engine', 'Needed by the menu and the Discord status.'],
+}
+const HIDDEN = new Set(['vise-luau.asi', 'vise-vfs.asi', 'vise-menu.asi', 'vise-textures.asi', 'vise-mnk.asi',
+  'vise-console.asi', 'hello.asi'])
+
 export function renderMods(list: ModList | undefined, extra: string, nativeOff: boolean, busy: boolean,
   { checks, progress }: { checks?: ModChecks; progress?: string } = {}) {
   const refresh = `<button type="button" class="btn" id="mods-refresh" data-action="mods-refresh">${icons.refresh}${esc(t('Refresh'))}</button>`
@@ -82,20 +93,31 @@ export function renderMods(list: ModList | undefined, extra: string, nativeOff: 
     }).join('')
   }).join('')
   const vise = list.vise
-  function group(kind: 'plugin' | 'script', path: string, files: ModFile[]) {
-    const title = kind === 'plugin' ? t('Plugins') : t('Scripts')
-    const inactive = !vise?.enabled || (kind === 'script' &&
-      !vise.plugins.some(file => file.enabled && file.name.toLowerCase() === 'vise-luau.asi'))
-    return folder(kind + 's', path, title) + files.map(file =>
-      entry(file, row(file.name, { kind, name: file.name }, file.enabled, file.conflict ? conflict : inactive ? paused : '', file.conflict)),
-    ).join('')
+  const scriptEngine = vise?.plugins.find(file => file.name.toLowerCase() === 'vise-luau.asi')
+  function group(kind: 'plugin' | 'script', files: ModFile[]) {
+    return files.filter(file => !HIDDEN.has(file.name.toLowerCase()) ||
+      (file === scriptEngine && !file.enabled)).map(file => {
+      const known = EXTRAS[file.name.toLowerCase()]
+      const inactive = !vise?.enabled || (kind === 'script' && !scriptEngine?.enabled)
+      const note = file.conflict ? conflict : inactive ? paused : known ? t(known[1]) : ''
+      const toggle = row(known ? t(known[0]) : file.name, { kind, name: file.name }, file.enabled, note, file.conflict)
+      // The extras are updated with NullSQL, so only the player's own files link to a repository.
+      return known ? toggle : entry(file, toggle)
+    }).join('')
   }
+  // VISE plugins or scripts the player added: their folders and the reload note.
+  const own = vise ? [...vise.plugins, ...vise.scripts].some(file => {
+    const name = file.name.toLowerCase()
+    return !EXTRAS[name] && !HIDDEN.has(name)
+  }) : false
+  const ownScripts = vise?.scripts.some(file => !EXTRAS[file.name.toLowerCase()]) ?? false
   const visePanel = vise ? `
     <section class="mod-group">
-      ${row('VISE', { kind: 'vise' }, vise.enabled, vise.canToggle ? '' : t('Check the VISE installation.'), !vise.canToggle)}
-      ${group('plugin', vise.pluginsDir, vise.plugins)}
-      ${group('script', vise.scriptsDir, vise.scripts)}
-      ${vise.scripts.length ? `<p class="mod-note">${esc(t('Scripts require vise-luau.asi.'))} ${vise.watch ? '' : esc(t('Live reload is off.'))}</p>` : ''}
+      ${row(t('NullSQL extras'), { kind: 'vise' }, vise.enabled, vise.canToggle ? t('Menu, Discord status and the other extras below.') : t('Check the VISE installation.'), !vise.canToggle)}
+      ${group('script', vise.scripts)}
+      ${group('plugin', vise.plugins)}
+      ${own ? `<div class="mod-folder"><div>${ownScripts && !vise.watch ? `<p>${esc(t('Live reload is off.'))}</p>` : ''}</div>
+        <div class="mod-buttons">${openButton('plugins', t('Plugins'), 'ghost')}${openButton('scripts', t('Scripts'), 'ghost')}</div></div>` : ''}
     </section>` : ''
   const on = list.mods.filter(file => file.enabled && !file.conflict && !file.shadowed).length
   return `<div class="mods-page">
