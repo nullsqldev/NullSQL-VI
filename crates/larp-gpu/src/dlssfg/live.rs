@@ -297,7 +297,8 @@ mod tests {
         for (most, settled, cap) in [
             (1, false, Cap { most: 2, known: false }), // RTX 50 before its first generated frame
             (1, true, Cap { most: 2, known: true }),   // RTX 40 without the unlocker
-            (3, false, Cap { most: 4, known: true }),
+            (3, false, Cap { most: 4, known: false }),
+            (6, false, Cap { most: 7, known: true }), // NullSQL: 7x is the most
         ] {
             assert_eq!(assess(Ok((most, settled)), Ok(1), IDLE).of(Backend::Dlss), Ok(cap));
         }

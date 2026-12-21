@@ -1179,17 +1179,17 @@ fn f10_never_shows_unloaded_dlss_frame_generation_as_active() {
     s.menu.frame_gen.running = Some((larp_gpu::dlssfg::Backend::Fsr, 2));
     select(&mut s, Tab::Graphics, rate);
     let (value, tag, notice, applies, ..) = shown(&s);
-    assert_eq!((value.as_str(), tag.unwrap().text.as_str(), applies.as_str()), ("4x", "2x maximum", "Now"));
+    assert_eq!((value.as_str(), tag.unwrap().text.as_str(), applies.as_str()), ("7x", "2x maximum", "Now"));
     assert_eq!(notice.unwrap(), "Active at 2x. FSR supports up to 2x.");
     let saved = std::fs::read_to_string(&s.path).unwrap();
-    assert!(saved.contains("frame_generation = 4x") && saved.contains("frame_generator = fsr"), "{saved}");
+    assert!(saved.contains("frame_generation = 7x") && saved.contains("frame_generator = fsr"), "{saved}");
 
-    // Back on Auto, with the unlocker loaded at launch, 4x just works.
+    // Back on Auto, with the unlocker loaded at launch, 7x just works (NullSQL).
     select(&mut s, Tab::Graphics, kind);
     assert!(act(&mut s, Action::Reset, now));
-    s.menu.frame_gen.generators[0] = Ok(Cap { most: 4, known: true });
+    s.menu.frame_gen.generators[0] = Ok(Cap { most: 7, known: true });
     s.menu.frame_gen.auto = Some(larp_gpu::dlssfg::Backend::Dlss);
-    for (item, name) in [(kind, "Auto (DLSS)"), (rate, "4x")] {
+    for (item, name) in [(kind, "Auto (DLSS)"), (rate, "7x")] {
         select(&mut s, Tab::Graphics, item);
         let (value, tag, notice, applies, ready, _) = shown(&s);
         assert_eq!((value.as_str(), tag, notice, applies.as_str(), ready.as_str()), (name, None, None, "Now", "DLSS, FSR"));
