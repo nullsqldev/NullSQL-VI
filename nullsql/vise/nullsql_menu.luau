@@ -2,7 +2,8 @@
 -- NullSQL Menu: a small mod menu for story mode, in the launcher's colours.
 --
 -- F2 (or RB + D-pad left) opens and closes it.
--- Up / Down (D-pad) move, Enter or Space (A) switches, Backspace (B) closes.
+-- It opens on the categories; Enter (A) or Right opens one. Up / Down (D-pad)
+-- move, Enter or Space (A) switches, Backspace (B) or Left goes back, then closes.
 --
 -- Every option is plain game natives, applied again every few frames while it
 -- is on and undone once when it is switched off. Choices are kept between
@@ -26,40 +27,77 @@ local call = vise.native.call
 -- ---------------------------------------------------------------- options
 
 type Row = {
-    kind: "section" | "toggle" | "action",
+    kind: "page" | "toggle" | "action",
     id: string?,
     label: string,
     hint: string?,
+    page: number?, -- for "page": the page it opens
 }
 
-local ROWS: { Row } = {
-    { kind = "section", label = "PLAYER" },
-    { kind = "toggle", id = "god", label = "God mode", hint = "Nothing can hurt you." },
-    { kind = "toggle", id = "regen", label = "Health regeneration", hint = "Health comes back quickly by itself." },
-    { kind = "toggle", id = "stamina", label = "Infinite stamina", hint = "Run, swim and climb without getting tired." },
-    { kind = "toggle", id = "breath", label = "Unlimited breath", hint = "Stay under water as long as you like." },
-    { kind = "toggle", id = "ragdoll", label = "No ragdoll", hint = "You stay on your feet." },
-    { kind = "toggle", id = "wanted", label = "Never wanted", hint = "The police lose interest at once." },
-    { kind = "section", label = "WEAPONS" },
-    { kind = "toggle", id = "ammo", label = "Infinite ammo", hint = "No reloading, the clip never empties." },
-    { kind = "section", label = "VEHICLE" },
-    { kind = "toggle", id = "car_god", label = "Indestructible vehicle", hint = "The vehicle you drive takes no damage." },
-    { kind = "action", id = "repair", label = "Repair vehicle", hint = "Fixes and cleans the vehicle you are in." },
-    { kind = "section", label = "QUICK" },
-    { kind = "action", id = "heal", label = "Full health", hint = "Refills your health." },
-    { kind = "action", id = "clear_wanted", label = "Clear wanted level", hint = "Removes your wanted stars." },
+type Page = { title: string, rows: { Row } }
+
+-- Page 1 lists the categories; each opens its own page of options.
+local PAGES: { Page } = {
+    { title = "Categories", rows = {
+        { kind = "page", label = "Player", hint = "God mode, health, stamina, breath, wanted level.", page = 2 },
+        { kind = "page", label = "Weapons", hint = "Infinite ammo.", page = 3 },
+        { kind = "page", label = "Vehicle", hint = "Indestructible vehicle and repairs.", page = 4 },
+        { kind = "page", label = "Quick actions", hint = "Full health, clear wanted level.", page = 5 },
+    } },
+    { title = "Player", rows = {
+        { kind = "toggle", id = "god", label = "God mode", hint = "Nothing can hurt you." },
+        { kind = "toggle", id = "regen", label = "Health regeneration", hint = "Health comes back quickly by itself." },
+        { kind = "toggle", id = "stamina", label = "Infinite stamina", hint = "Run, swim and climb without getting tired." },
+        { kind = "toggle", id = "breath", label = "Unlimited breath", hint = "Stay under water as long as you like." },
+        { kind = "toggle", id = "ragdoll", label = "No ragdoll", hint = "You stay on your feet." },
+        { kind = "toggle", id = "wanted", label = "Never wanted", hint = "The police lose interest at once." },
+    } },
+    { title = "Weapons", rows = {
+        { kind = "toggle", id = "ammo", label = "Infinite ammo", hint = "No reloading, the clip never empties." },
+    } },
+    { title = "Vehicle", rows = {
+        { kind = "toggle", id = "car_god", label = "Indestructible vehicle", hint = "The vehicle you drive takes no damage." },
+        { kind = "action", id = "repair", label = "Repair vehicle", hint = "Fixes and cleans the vehicle you are in." },
+    } },
+    { title = "Quick actions", rows = {
+        { kind = "action", id = "heal", label = "Full health", hint = "Refills your health." },
+        { kind = "action", id = "clear_wanted", label = "Clear wanted level", hint = "Removes your wanted stars." },
+    } },
 }
+
+local TOGGLES: { [string]: string } = {} -- id -> label
+for _, page in PAGES do
+    for _, row in page.rows do
+        if row.kind == "toggle" and row.id ~= nil then
+            TOGGLES[row.id] = row.label
+        end
+    end
+end
 
 local on: { [string]: boolean } = {}
 do
     local saved = vise.storage.get("on")
     if type(saved) == "table" then
-        for _, row in ROWS do
-            if row.kind == "toggle" and row.id ~= nil and saved[row.id] == true then
-                on[row.id] = true
+        for id in TOGGLES do
+            if saved[id] == true then
+                on[id] = true
             end
         end
     end
+end
+
+-- How many options of a category page are on, for its row on page 1.
+local function count_on(page: number): (number, number)
+    local n, total = 0, 0
+    for _, row in PAGES[page].rows do
+        if row.kind == "toggle" then
+            total += 1
+            if on[row.id or ""] then
+                n += 1
+            end
+        end
+    end
+    return n, total
 end
 
 local function save()
@@ -206,30 +244,36 @@ end
 -- ---------------------------------------------------------------- input
 
 local open = false
-local selected = 2 -- first row that is not a section
+local page = 1 -- 1: the categories
+local selected: { number } = {} -- highlighted row of each page
+for i in PAGES do
+    selected[i] = 1
+end
 
-local function selectable(i: number): boolean
-    return ROWS[i] ~= nil and ROWS[i].kind ~= "section"
+local function rows(): { Row }
+    return PAGES[page].rows
 end
 
 local function move(step: number)
-    local i = selected
-    for _ = 1, #ROWS do
-        i += step
-        if i < 1 then
-            i = #ROWS
-        elseif i > #ROWS then
-            i = 1
-        end
-        if selectable(i) then
-            selected = i
-            return
-        end
+    local n = #rows()
+    selected[page] = (selected[page] - 1 + step) % n + 1
+end
+
+-- Back one page, or closed from the categories.
+local function back()
+    if page == 1 then
+        open = false
+    else
+        page = 1
     end
 end
 
 local function activate()
-    local row = ROWS[selected]
+    local row = rows()[selected[page]]
+    if row.kind == "page" then
+        page = row.page or 1
+        return
+    end
     local id = row.id
     if id == nil then
         return
@@ -273,7 +317,16 @@ local function read_input(now: number)
         return
     end
     if vise.input.just_pressed("BACKSPACE") or vise.input.pad_just_pressed("B") then
-        open = false
+        back()
+        held_dir = 0
+        return
+    end
+    if page ~= 1 and (vise.input.just_pressed("LEFT") or vise.input.pad_just_pressed("DPAD_LEFT")) then
+        back()
+        return
+    end
+    if page == 1 and (vise.input.just_pressed("RIGHT") or vise.input.pad_just_pressed("DPAD_RIGHT")) then
+        activate()
         return
     end
     local dir = direction()
@@ -457,35 +510,27 @@ vise.ui.on_hud(function()
         return
     end
 
-    local title_f = font("bold", 26 * u)
+    local title_f = font("bold", 24 * u)
     local row_f = font("regular", 17 * u)
     local small_f = font("regular", 13 * u)
     local section_f = font("bold", 12 * u)
     local chip_f = font("bold", 11 * u)
 
+    local list = rows()
     local x, y, w = 48 * u, 96 * u, 430 * u
     local pad = 18 * u
-    local head_h, section_h, row_h, foot_h = 86 * u, 30 * u, 42 * u, 72 * u
-
-    local body_h = 0
-    for _, row in ROWS do
-        body_h += if row.kind == "section" then section_h else row_h
-    end
-    local h = head_h + body_h + 10 * u + foot_h
+    local head_h, row_h, foot_h = 92 * u, 44 * u, 72 * u
+    local h = head_h + #list * row_h + 12 * u + foot_h
 
     -- Panel.
     rect(x, y, w, h, C.bg, 12 * u)
     outline(x, y, w, h, C.border, 12 * u, 1)
 
-    -- Header: the name, a "MOD MENU" chip and a purple rule.
-    local tw, th = measure("NullSQL", title_f)
-    text(x + pad, y + 20 * u, "NullSQL", C.fg, title_f)
-    local cw, ch = measure("MOD MENU", chip_f)
-    local cx, cy = x + pad + tw + 12 * u, y + 20 * u + (th - ch - 8 * u) / 2
-    rect(cx, cy, cw + 14 * u, ch + 8 * u, C.accent_soft, 5 * u)
-    outline(cx, cy, cw + 14 * u, ch + 8 * u, C.border_strong, 5 * u, 1)
-    text(cx + 7 * u, cy + 4 * u, "MOD MENU", C.accent, chip_f)
-    text(x + pad, y + 20 * u + th + 4 * u, "VODKA · edited by NULLSQL", C.subtle, small_f)
+    -- Header: the name, the page and a purple rule.
+    local _, th = measure("NullSQL Mod Menu", title_f)
+    text(x + pad, y + 18 * u, "NullSQL Mod Menu", C.fg, title_f)
+    local where = string.upper(PAGES[page].title)
+    text(x + pad, y + 18 * u + th + 8 * u, where, if page == 1 then C.subtle else C.accent, section_f)
     local ry = y + head_h - 2 * u
     if not vise.ui.draw_rect_gradient(x + pad, ry, w - 2 * pad, 2 * u, C.accent[1], C.accent[2], C.accent[3], 1,
         C.accent[1], C.accent[2], C.accent[3], 0, 0) then
@@ -493,41 +538,48 @@ vise.ui.on_hud(function()
     end
 
     -- Rows.
-    local yy = y + head_h + 6 * u
-    for i, row in ROWS do
-        if row.kind == "section" then
-            local _, sh = measure(row.label, section_f)
-            text(x + pad, yy + section_h - sh - 6 * u, row.label, C.subtle, section_f)
-            yy += section_h
-        else
-            local active = i == selected
-            if active then
-                rect(x + 8 * u, yy + 2 * u, w - 16 * u, row_h - 4 * u, C.hover, 8 * u)
-                outline(x + 8 * u, yy + 2 * u, w - 16 * u, row_h - 4 * u, C.border_strong, 8 * u, 1)
-                rect(x + 8 * u, yy + 10 * u, 3 * u, row_h - 20 * u, C.accent, 1.5 * u)
-            end
-            local _, lh = measure(row.label, row_f)
-            text(x + pad + 6 * u, yy + (row_h - lh) / 2, row.label, if active then C.fg else C.muted, row_f)
-            if row.kind == "toggle" then
-                switch(x + w - pad - 44 * u, yy + (row_h - 20 * u) / 2, u, on[row.id or ""] == true)
-            else
-                local word = "RUN"
-                local kw, kh = measure(word, chip_f)
-                local bx = x + w - pad - kw - 20 * u
-                local by = yy + (row_h - kh - 10 * u) / 2
-                rect(bx, by, kw + 14 * u, kh + 10 * u, if active then C.accent else C.surface, 6 * u)
-                text(bx + 7 * u, by + 5 * u, word, if active then C.fg else C.muted, chip_f)
-            end
-            yy += row_h
+    local yy = y + head_h + 8 * u
+    for i, row in list do
+        local active = i == selected[page]
+        if active then
+            rect(x + 8 * u, yy + 2 * u, w - 16 * u, row_h - 4 * u, C.hover, 8 * u)
+            outline(x + 8 * u, yy + 2 * u, w - 16 * u, row_h - 4 * u, C.border_strong, 8 * u, 1)
+            rect(x + 8 * u, yy + 11 * u, 3 * u, row_h - 22 * u, C.accent, 1.5 * u)
         end
+        local _, lh = measure(row.label, row_f)
+        text(x + pad + 6 * u, yy + (row_h - lh) / 2, row.label, if active then C.fg else C.muted, row_f)
+        if row.kind == "toggle" then
+            switch(x + w - pad - 44 * u, yy + (row_h - 20 * u) / 2, u, on[row.id or ""] == true)
+        elseif row.kind == "page" then
+            local _, ah = measure("›", title_f)
+            text(x + w - pad - 12 * u, yy + (row_h - ah) / 2, "›", if active then C.accent else C.subtle, title_f)
+            local n, total = count_on(row.page or 1)
+            if total > 0 then
+                local word = n .. " / " .. total .. " on"
+                local kw, kh = measure(word, chip_f)
+                local bx = x + w - pad - 26 * u - kw - 14 * u
+                local by = yy + (row_h - kh - 10 * u) / 2
+                rect(bx, by, kw + 14 * u, kh + 10 * u, if n > 0 then C.accent_soft else C.surface, 6 * u)
+                text(bx + 7 * u, by + 5 * u, word, if n > 0 then C.accent else C.subtle, chip_f)
+            end
+        else
+            local word = "RUN"
+            local kw, kh = measure(word, chip_f)
+            local bx = x + w - pad - kw - 20 * u
+            local by = yy + (row_h - kh - 10 * u) / 2
+            rect(bx, by, kw + 14 * u, kh + 10 * u, if active then C.accent else C.surface, 6 * u)
+            text(bx + 7 * u, by + 5 * u, word, if active then C.fg else C.muted, chip_f)
+        end
+        yy += row_h
     end
 
     -- Footer: what the selected row does, then the keys.
     local fy = y + h - foot_h
     rect(x + pad, fy, w - 2 * pad, 1, C.border)
-    local hint = ROWS[selected].hint or ""
+    local hint = list[selected[page]].hint or ""
     text(x + pad, fy + 12 * u, hint, C.muted, small_f)
-    text(x + pad, fy + 40 * u, "↑↓ Move   Enter Switch   F2 Close", C.subtle, small_f)
+    local keys = if page == 1 then "↑↓ Move   Enter Open   F2 Close" else "↑↓ Move   Enter Switch   Backspace Back"
+    text(x + pad, fy + 40 * u, keys, C.subtle, small_f)
 end)
 
 log("loaded; F2 or RB + D-pad left opens the menu")
