@@ -425,6 +425,24 @@ fn perf_key(mut keys: Vec<KeyState>, toggle: impl FnOnce()) -> Vec<KeyState> {
     keys
 }
 
+/// The screenshot key, F12: each press saves the next presented frame as a
+/// PNG in the data directory's screenshots folder, which the launcher's
+/// Gallery lists. Waiting for that frame takes up to a present, so it runs on
+/// a thread of its own. The title is not given the key.
+const PHOTO_KEY: u8 = 0x7B;
+
+fn photo_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
+    static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let held = keys.iter().any(|k| k.virtual_key == PHOTO_KEY);
+    if HELD.swap(held, Ordering::Relaxed) != held && held {
+        let _ = std::thread::Builder::new()
+            .name("larp-screenshot".into())
+            .spawn(super::display::screenshot_key);
+    }
+    keys.retain(|k| k.virtual_key != PHOTO_KEY);
+    keys
+}
+
 /// The performance advisor's key (`larp_gpu::overlay::advisor::hotkey`):
 /// a press dismisses the alert shown for the rest of the session, or with
 /// `perf_alerts = always` hides and shows the limiter bar. F11, because F8
@@ -443,7 +461,7 @@ fn hotkeys_and_menu(
     back: crate::settings::BackPads,
     chord: bool,
 ) -> (Option<PadState>, Vec<KeyState>, u32) {
-    let keys = perf_key(keys, larp_gpu::overlay::perf::toggle);
+    let keys = photo_key(perf_key(keys, larp_gpu::overlay::perf::toggle));
     let (pad, keys, menu_block) = menu_input(pad, keys, back, chord);
     (pad, alert_key(keys), menu_block)
 }
@@ -459,6 +477,14 @@ fn alert_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
         keys.retain(|k| k.virtual_key != ALERT_KEY);
     }
     keys
+}
+
+#[test]
+fn the_screenshot_key_is_f12_and_no_other_hotkey() {
+    assert_eq!(mnk::vk_name(PHOTO_KEY), "F12");
+    // F5 to F10 are VODKA's own and F11 is the advisor's.
+    assert!(!(0x74..=0x79).contains(&PHOTO_KEY));
+    assert_ne!(PHOTO_KEY, ALERT_KEY);
 }
 
 #[test]
