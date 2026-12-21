@@ -31,7 +31,7 @@ export type ModChange =
 // The extras shipped with NullSQL get a plain name. VISE's own parts stay
 // out of the list: they are switched with "NullSQL extras" as a whole.
 const EXTRAS: Record<string, [string, string]> = {
-  'nullsql_menu.luau': ['NullSQL menu', 'God mode, infinite ammo and more. F4 in game.'],
+  'nullsql_menu.luau': ['NullSQL menu', 'God mode, infinite ammo and more. F2 in game.'],
   'nullsql_discord.luau': ['Discord status', 'Tells the Discord tab where you are in the game.'],
   'nativequit.asi': ['Quit from the pause menu', 'Adds Quit Game to the pause menu.'],
   'vise-luau.asi': ['Script engine', 'Needed by the menu and the Discord status.'],

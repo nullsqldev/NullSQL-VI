@@ -1,7 +1,7 @@
 --!strict
 -- NullSQL Menu: a small mod menu for story mode, in the launcher's colours.
 --
--- F4 (or RB + D-pad left) opens and closes it.
+-- F2 (or RB + D-pad left) opens and closes it.
 -- Up / Down (D-pad) move, Enter or Space (A) switches, Backspace (B) closes.
 --
 -- Every option is plain game natives, applied again every few frames while it
@@ -264,7 +264,7 @@ end
 
 local function read_input(now: number)
     local pad_open = vise.input.pad_is_down("RB") and vise.input.pad_just_pressed("DPAD_LEFT")
-    if vise.input.just_pressed("F4") or pad_open then
+    if vise.input.just_pressed("F2") or pad_open then
         open = not open
         held_dir = 0
         return
@@ -527,7 +527,7 @@ vise.ui.on_hud(function()
     rect(x + pad, fy, w - 2 * pad, 1, C.border)
     local hint = ROWS[selected].hint or ""
     text(x + pad, fy + 12 * u, hint, C.muted, small_f)
-    text(x + pad, fy + 40 * u, "↑↓ Move   Enter Switch   F4 Close", C.subtle, small_f)
+    text(x + pad, fy + 40 * u, "↑↓ Move   Enter Switch   F2 Close", C.subtle, small_f)
 end)
 
-log("loaded; F4 or RB + D-pad left opens the menu")
+log("loaded; F2 or RB + D-pad left opens the menu")

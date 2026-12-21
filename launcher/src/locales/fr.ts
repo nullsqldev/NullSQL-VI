@@ -2740,7 +2740,7 @@ export default {
   "NullSQL extras": "Extras NullSQL",
   "Menu, Discord status and the other extras below.": "Menu, statut Discord et les autres extras ci-dessous.",
   "NullSQL menu": "Menu NullSQL",
-  "God mode, infinite ammo and more. F4 in game.": "Godmode, munitions illimitées et plus. F4 en jeu.",
+  "God mode, infinite ammo and more. F2 in game.": "Godmode, munitions illimitées et plus. F2 en jeu.",
   "Discord status": "Statut Discord",
   "Tells the Discord tab where you are in the game.": "Indique à l’onglet Discord où tu es dans le jeu.",
   "Quit from the pause menu": "Quitter depuis le menu pause",
