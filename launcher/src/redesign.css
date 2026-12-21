@@ -1828,3 +1828,44 @@
     transition: none;
   }
 }
+
+/* ----------------------------------------------------------- NullSQL */
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1;
+}
+.brand-by {
+  font: italic 700 10px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.top.compact-links .brand-by {
+  font-size: 9px;
+}
+/* Too many tabs for one line: wrap them on two rows under the window controls. */
+.top.two-rows {
+  height: auto;
+  min-height: 78px;
+  padding-bottom: 6px;
+}
+.top.two-rows .nav {
+  flex: 1;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  height: auto;
+  overflow: visible;
+  white-space: normal;
+}
+.top.two-rows .nv {
+  height: 38px;
+}
+.top.two-rows .slab {
+  inset-block: auto;
+  top: 0;
+  height: var(--h, 38px);
+  transform: translate(calc(var(--x, 0px) + 3px), var(--y, 0px)) skewX(var(--sk));
+}

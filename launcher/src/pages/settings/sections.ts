@@ -19,14 +19,14 @@ export const groups: Partial<Record<SettingsTab, Group[]>> = {
     ['Experimental', neuralRenderingFields],
   ],
   display: [
-    ['Screen', ['display_mode', 'aspectRatio', 'resolution', 'ultrawide', 'noLetterbox', 'vsync', 'frame_rate', 'frame_pacing']],
+    ['Screen', ['display_mode', 'borderlessMode', 'aspectRatio', 'resolution', 'ultrawide', 'noLetterbox', 'vsync', 'frame_rate', 'frame_pacing']],
     ['Brightness and HDR', ['gamma', 'hdr', 'hdr_peak_brightness', 'hdr_paper_white', 'hdr_black_level', 'hdr_brightness']],
     ['Overlays', ['perfOverlay', 'panel_scale', 'panel_key', 'perf_alerts', 'hidePipelineBanner']],
   ],
   controls: [
     ['Mouse', ['nativeAim', 'aimSensitivity', 'sensitivity', 'invertY', 'menuMouse', 'wheelWeaponSwitch']],
     ['Keyboard', ['keybinds', 'prompts', 'nativeActions', 'aircraftBumperYaw', 'aircraftTenkeyless', 'autoPadLayout', 'keyboardDriving', 'vehicleAutoCenter', 'sprintMode']],
-    ['Controller', ['dsInput', 'dsTriggers', 'dsTriggerStrength', 'dsHaptics', 'dsLightbar', 'left_stick_sensitivity', 'left_stick_curve', 'right_stick_sensitivity', 'right_stick_curve']],
+    ['Controller', ['dsInput', 'dsTriggers', 'dsTriggerStrength', 'dsHaptics', 'dsHapticsGain', 'dsLightbar', 'left_stick_sensitivity', 'left_stick_curve', 'right_stick_sensitivity', 'right_stick_curve']],
   ],
   game: [
     ['General', ['gameLanguage', 'skipIntro']],
@@ -35,12 +35,12 @@ export const groups: Partial<Record<SettingsTab, Group[]>> = {
     ['Owned content', ['ultimateEdition', 'viceCityPack']],
   ],
   launcher: [
-    ['Appearance', ['language', 'uiScale', 'theme', 'palette']],
+    ['Appearance', ['language', 'uiScale']],
     ['Behavior', ['autoMinimize', 'autoRuntimes', 'rememberWindowState', 'desktopShortcut', 'version']],
     ['Folders', ['gameDir', 'larpExe', 'dataDir', 'cacheDir', 'bindings']],
   ],
   advanced: [
-    ['Rendering', ['dlssPreset', 'dlssInt8', 'frame_warp_reach', 'scaling_mode', 'taa', 'motion_blur_scale', 'motion_blur_limit']],
+    ['Rendering', ['dlssPreset', 'dlssInt8', 'dlssBiasMask', 'secondaryMipBias', 'adaptiveMipLimits', 'frame_warp_reach', 'scaling_mode', 'taa', 'motion_blur_scale', 'motion_blur_limit']],
     ['Performance', ['asyncCompute', 'subrenderWorkers', 'prepareMode', 'lazyPipelines', 'gpuCrashDiagnostics']],
     ['Memory', ['cardBudget', 'streamBudget', 'keptMipsMb', 'mipBias', 'dstorageCacheGb']],
     ['Presentation', ['allowTearing', 'sync_interval']],

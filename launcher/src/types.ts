@@ -15,7 +15,7 @@ export type Language =
   | 'tr'
   | 'ja'
   | 'ko'
-export type Tab = 'Play' | 'Settings' | 'Benchmark' | 'Saves' | 'Mods' | 'System' | 'Logs'
+export type Tab = 'Play' | 'AutoConfig' | 'Settings' | 'Benchmark' | 'Saves' | 'Mods' | 'Gallery' | 'Monitor' | 'Repair' | 'System' | 'Logs' | 'Perf'
 export type ProcessKind = 'play' | 'shaders' | 'profile'
 export type SettingsTab = 'graphics' | 'display' | 'controls' | 'game' | 'launcher' | 'advanced' | 'experimental' | 'keybinds' | 'version'
 export type SprintMode = 'click' | 'hold' | 'tap' | 'holda'
@@ -70,6 +70,11 @@ export interface LaunchOptions {
   dsTriggerStrength: string
   dsLightbar: string
   dsHaptics: boolean
+  dsHapticsGain: string
+  borderlessMode: string
+  dlssBiasMask: string
+  secondaryMipBias: string
+  adaptiveMipLimits: string
   dstorageCacheGb: number | null
   useMfgUnlocker: boolean
   mfgUnlocker: string
@@ -196,6 +201,15 @@ export interface Hardware {
   os: string
 }
 
+/** What Windows reports beyond the graphics card: processor, memory and the primary display. */
+export interface SystemSummary {
+  cpu: string | null
+  ramBytes: number | null
+  displayWidth: number | null
+  displayHeight: number | null
+  refreshHz: number | null
+}
+
 export interface ProcessStatus {
   kind: ProcessKind
   active: boolean
@@ -240,6 +254,8 @@ export interface LiveTelemetry {
   fps: number | null
   frameMs: number | null
   hasIntervalTotal?: boolean
+  /** The frame generation multiplier the same report measured (1 without). */
+  fgMult?: number
 }
 
 export interface Bindings {
