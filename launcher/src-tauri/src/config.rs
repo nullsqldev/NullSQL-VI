@@ -1280,7 +1280,7 @@ mod tests {
         assert_eq!(loaded.launch.mip_bias, None);
         assert_eq!(loaded.launch.card_budget, None);
         assert_eq!(loaded.launch.dstorage_cache_gb, None);
-        assert_eq!(loaded.theme.preset, "ember");
+        assert_eq!(loaded.theme.preset, "obsidian");
         assert_eq!(loaded.theme.colors.len(), 1);
         assert_eq!(loaded.theme.colors["bg"], "#123abc");
         assert!(loaded.launch.rain_fix);
