@@ -101,15 +101,15 @@ export async function renderReport(
 
   // Header: VODKA's mark and name, then the title.
   const mark = 56
-  // The same mark as the launcher title bar: a rounded square with the V cut out.
+  // The same mark as the launcher title bar: a rounded square with the N cut out.
   ctx.save()
   ctx.translate(MARGIN, 36)
   ctx.scale(mark / 363, mark / 363)
   ctx.translate(-588, -545)
-  const square = new Path2D(LOGO_PLATE)
-  square.addPath(new Path2D(LOGO_LETTER))
   ctx.fillStyle = theme.accent
-  ctx.fill(square, 'evenodd')
+  ctx.fill(new Path2D(LOGO_PLATE))
+  ctx.fillStyle = theme.bg
+  ctx.fill(new Path2D(LOGO_LETTER))
   ctx.restore()
   const headX = MARGIN + mark + 14
   text('VODKA', headX, 66, `700 30px ${theme.display}`, theme.fg)
