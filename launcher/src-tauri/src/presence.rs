@@ -28,7 +28,7 @@ const LARGE: &[&str] = &[
     "region_grassrivers", "region_port_gellhorn", "region_ambrosia", "region_mount_kalaga",
 ];
 const SMALL: &[&str] = &["", "runner_vodka", "jason", "lucia", "together"];
-const PROJECT_URL: &str = "https://github.com/nullsqldev/Vodka-Rework";
+const PROJECT_URL: &str = "https://github.com/nullsqldev/NullSQL-VI";
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
