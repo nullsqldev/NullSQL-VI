@@ -18,24 +18,41 @@ fn centered(canvas: &mut Canvas, rect: Rect, label: &str, style: TextStyle, colo
     canvas.text(Point::new(x, y), &label, style, colour);
 }
 
-/// The VODKA mark, a rounded square `size` wide.
+/// The NullSQL mark, a rounded square `size` wide with the bladed N.
 pub fn logo(canvas: &mut Canvas, theme: &Theme, at: Point, size: f32) {
-    // Keep the two closed paths in the original SVG's coordinates.
+    // Keep the closed paths in the launcher logo's coordinates.
     enum Edge {
-        Line(i16, i16),
-        Quad(i16, i16, i16, i16),
+        Line(f32, f32),
+        Quad(f32, f32, f32, f32),
     }
     use Edge::{Line, Quad};
     const SQUARE: &[Edge] = &[
-        Line(588, 630), Quad(588, 545, 673, 545), Line(863, 545), Quad(948, 545, 948, 630),
-        Line(948, 823), Quad(948, 908, 863, 908), Line(673, 908), Quad(588, 908, 588, 823),
+        Line(588.0, 630.0), Quad(588.0, 545.0, 673.0, 545.0), Line(863.0, 545.0), Quad(948.0, 545.0, 948.0, 630.0),
+        Line(948.0, 823.0), Quad(948.0, 908.0, 863.0, 908.0), Line(673.0, 908.0), Quad(588.0, 908.0, 588.0, 823.0),
     ];
-    const GLYPH: &[Edge] = &[
-        Line(622, 644), Quad(615, 621, 636, 621), Line(690, 621), Quad(708, 621, 715, 640),
-        Line(766, 780), Line(825, 655), Quad(852, 585, 916, 612), Quad(929, 619, 922, 632),
-        Quad(858, 618, 835, 671), Quad(882, 637, 907, 666), Quad(868, 655, 814, 716),
-        Quad(865, 681, 893, 696), Quad(853, 696, 798, 766), Quad(830, 734, 875, 732),
-        Line(818, 841), Quad(807, 861, 790, 861), Line(749, 861), Quad(721, 861, 708, 831),
+    const LETTER: &[&[Edge]] = &[
+        &[
+            Line(649.0, 832.0), Quad(640.0, 832.0, 640.0, 823.0), Line(640.0, 631.0),
+            Quad(640.0, 622.0, 649.0, 622.0), Line(701.0, 622.0), Quad(710.0, 622.0, 716.0, 628.7),
+            Line(890.0, 825.3), Quad(896.0, 832.0, 887.0, 832.0), Line(835.0, 832.0),
+            Quad(826.0, 832.0, 820.2, 825.1), Line(704.6, 687.1), Quad(702.0, 684.0, 702.0, 688.0),
+            Line(702.0, 823.0), Quad(702.0, 832.0, 693.0, 832.0),
+        ],
+        &[
+            Line(834.0, 649.0), Quad(834.0, 644.0, 838.6, 642.1), Line(891.4, 619.9),
+            Quad(896.0, 618.0, 896.0, 623.0), Line(896.0, 647.0), Quad(896.0, 652.0, 891.4, 653.9),
+            Line(838.6, 676.1), Quad(834.0, 678.0, 834.0, 673.0),
+        ],
+        &[
+            Line(834.0, 697.0), Quad(834.0, 692.0, 838.6, 690.1), Line(891.4, 667.9),
+            Quad(896.0, 666.0, 896.0, 671.0), Line(896.0, 695.0), Quad(896.0, 700.0, 891.4, 701.9),
+            Line(838.6, 724.1), Quad(834.0, 726.0, 834.0, 721.0),
+        ],
+        &[
+            Line(834.0, 745.0), Quad(834.0, 740.0, 838.6, 738.1), Line(891.4, 715.9),
+            Quad(896.0, 714.0, 896.0, 719.0), Line(896.0, 751.0), Quad(896.0, 756.0, 891.4, 757.9),
+            Line(838.6, 780.1), Quad(834.0, 782.0, 834.0, 777.0),
+        ],
     ];
     const STEPS: usize = 8;
     if !size.is_finite() || size <= 0.0 {
@@ -43,9 +60,10 @@ pub fn logo(canvas: &mut Canvas, theme: &Theme, at: Point, size: f32) {
     }
     // viewBox="588 545 360 363", centred in a square viewport.
     let scale = size / 363.0;
-    let point = |x, y| Point::new(at.x + (f32::from(x) - 586.5) * scale, at.y + (f32::from(y) - 545.0) * scale);
-    let mut points = Vec::with_capacity(GLYPH.len() * STEPS);
-    for (path, colour) in [(SQUARE, theme.accent), (GLYPH, theme.on_accent)] {
+    let point = |x: f32, y: f32| Point::new(at.x + (x - 586.5) * scale, at.y + (y - 545.0) * scale);
+    let mut points = Vec::with_capacity(20 * STEPS);
+    let letter = LETTER.iter().map(|&path| (path, theme.on_accent));
+    for (path, colour) in std::iter::once((SQUARE, theme.accent)).chain(letter) {
         points.clear();
         let mut start = at;
         for edge in path {
@@ -71,17 +89,48 @@ pub fn logo(canvas: &mut Canvas, theme: &Theme, at: Point, size: f32) {
     }
 }
 
+/// The N of the logo as light columns: x, top and bottom in a 266 by 222 box.
+const BEAMS: &[[f32; 3]] = &[
+    [9.0, 6.8, 215.2], [16.0, 6.0, 216.0], [23.0, 6.0, 216.0], [30.0, 6.0, 216.0],
+    [37.0, 6.0, 216.0], [44.0, 6.0, 216.0], [51.0, 6.0, 216.0], [58.0, 6.0, 216.0],
+    [65.0, 6.0, 212.8], [72.0, 7.0, 74.6], [79.0, 11.2, 82.9], [86.0, 18.9, 91.3],
+    [93.0, 26.8, 99.6], [100.0, 34.7, 108.0], [107.0, 42.6, 116.3], [114.0, 50.6, 124.7],
+    [121.0, 58.5, 133.1], [128.0, 66.4, 141.4], [135.0, 74.3, 149.8], [142.0, 82.2, 158.1],
+    [149.0, 90.1, 166.5], [156.0, 98.0, 174.8], [163.0, 105.9, 183.2], [170.0, 113.8, 191.6],
+    [177.0, 121.7, 199.9], [184.0, 129.6, 208.3], [191.0, 137.6, 214.1], [198.0, 145.5, 215.9],
+    [205.0, 25.3, 59.3], [205.0, 73.3, 107.3], [205.0, 121.3, 163.3], [205.0, 153.4, 216.0],
+    [212.0, 22.4, 56.4], [212.0, 70.4, 104.4], [212.0, 118.4, 160.4], [212.0, 161.3, 216.0],
+    [219.0, 19.4, 53.4], [219.0, 67.4, 101.4], [219.0, 115.4, 157.4], [219.0, 169.2, 216.0],
+    [226.0, 16.5, 50.5], [226.0, 64.5, 98.5], [226.0, 112.5, 154.5], [226.0, 177.1, 216.0],
+    [233.0, 13.5, 47.5], [233.0, 61.5, 95.5], [233.0, 109.5, 151.5], [233.0, 185.0, 216.0],
+    [240.0, 10.6, 44.6], [240.0, 58.6, 92.6], [240.0, 106.6, 148.6], [240.0, 192.9, 216.0],
+    [247.0, 7.6, 41.6], [247.0, 55.6, 89.6], [247.0, 103.6, 145.6], [247.0, 200.8, 216.0],
+    [254.0, 4.7, 38.7], [254.0, 52.7, 86.7], [254.0, 100.7, 142.7], [254.0, 208.7, 215.8],
+];
+
+/// The N in columns of light, `height` high.
+pub fn beams(canvas: &mut Canvas, theme: &Theme, at: Point, height: f32) {
+    let k = height / 222.0;
+    let shade = |y: f32| theme.fg.mix(theme.accent, ((y - 4.0) / 118.0).clamp(0.0, 1.0));
+    for &[x, top, bottom] in BEAMS {
+        let rect = Rect::new(at.x + x * k, at.y + top * k, 3.0 * k, (bottom - top) * k);
+        canvas.beam(rect, shade(top), shade(bottom));
+    }
+}
+
 const CAP_STYLE: TextStyle = TextStyle::new(Face::SemiBold, 12.0);
-const CAP_HEIGHT: f32 = 20.0;
+const CAP_HEIGHT: f32 = 21.0;
 const CAP_MIN: f32 = 22.0;
 const CAP_PADDING: f32 = 6.0;
-const CAP_RADIUS: f32 = 4.0;
+const CAP_RADIUS: f32 = 5.0;
 const ARROW_LENGTH: f32 = 10.0;
 const ARROW_HEAD: f32 = 2.2;
 const ARROW_STROKE: f32 = 1.1;
 const CAP_LABEL_MAX: f32 = 120.0;
 const HINT_STYLE: TextStyle = TextStyle::new(Face::Regular, 14.0);
 const HINT_GAP: f32 = 3.0;
+/// More room between the last cap and what it does.
+const ACTION_GAP: f32 = 4.0;
 const ACTION_MAX: f32 = 240.0;
 
 fn arrow(key: &str) -> Option<Point> {
@@ -94,7 +143,7 @@ fn arrow(key: &str) -> Option<Point> {
     }
 }
 
-fn cap_width(key: &str) -> f32 {
+pub fn cap_width(key: &str) -> f32 {
     if let Some(d) = arrow(key) {
         if d.x == 0.0 { CAP_MIN } else { CAP_STYLE.size + CAP_PADDING * 2.0 }
     } else {
@@ -105,7 +154,7 @@ fn cap_width(key: &str) -> f32 {
 /// A key cap, its left and middle at `at`; its width.
 pub fn key_cap(canvas: &mut Canvas, theme: &Theme, at: Point, key: &str) -> f32 {
     let rect = Rect::new(at.x, at.y - CAP_HEIGHT / 2.0, cap_width(key), CAP_HEIGHT);
-    canvas.outline(rect, CAP_RADIUS, BORDER, theme.line_strong);
+    canvas.rounded(rect, CAP_RADIUS, theme.line);
     if let Some(d) = arrow(key) {
         let c = rect.center();
         let p = |along: f32, across: f32| {
@@ -128,6 +177,7 @@ pub fn key_hint(canvas: &mut Canvas, theme: &Theme, at: Point, hint: &KeyHint) -
     for key in &hint.keys {
         width += key_cap(canvas, theme, Point::new(at.x + width, at.y), key) + HINT_GAP;
     }
+    width += ACTION_GAP;
     let action = text::fit(&hint.action, HINT_STYLE, ACTION_MAX);
     let baseline = Point::new(at.x + width, text::baseline(at.y, HINT_STYLE));
     width + canvas.text(baseline, &action, HINT_STYLE, theme.muted)
@@ -136,25 +186,14 @@ pub fn key_hint(canvas: &mut Canvas, theme: &Theme, at: Point, hint: &KeyHint) -
 /// The width [`key_hint`] takes.
 pub fn key_hint_width(hint: &KeyHint) -> f32 {
     let caps: f32 = hint.keys.iter().map(|key| cap_width(key) + HINT_GAP).sum();
-    caps + text::measure(&text::fit(&hint.action, HINT_STYLE, ACTION_MAX), HINT_STYLE)
+    caps + ACTION_GAP + text::measure(&text::fit(&hint.action, HINT_STYLE, ACTION_MAX), HINT_STYLE)
 }
 
-const SLAB_RADIUS: f32 = 5.0;
 const SLAB_HIGHLIGHT: f32 = 0.24;
 
-/// A leaning accent slab, the mark of what is chosen.
-pub fn accent_slab(canvas: &mut Canvas, theme: &Theme, rect: Rect) {
-    canvas.slab(rect, SLAB_RADIUS, theme.accent.mix(WHITE, SLAB_HIGHLIGHT), theme.accent);
-}
-
-const STEP_ARROW: f32 = 34.0;
+const STEP_ARROW: f32 = 28.0;
 const STEP_STYLE: TextStyle = TextStyle::new(Face::SemiBold, 15.0);
 const CHEVRON_SCALE: f32 = 14.0 / 16.0;
-const PIP_WIDTH: f32 = 12.0;
-const PIP_HEIGHT: f32 = 3.0;
-const PIP_GAP: f32 = 3.0;
-const PIP_BOTTOM: f32 = 5.0;
-const PIP_LIMIT: usize = 7;
 
 /// The parts of a stepper, shared by drawing and hit testing.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -175,12 +214,10 @@ pub fn stepper_parts(rect: Rect) -> StepperParts {
     }
 }
 
-/// What a stepper shows. `pips` is the chosen index and the count; up to
-/// seven choices get a mark each.
+/// What a stepper shows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Stepper<'a> {
     pub value: &'a str,
-    pub pips: (usize, usize),
     pub previous: bool,
     pub next: bool,
     /// The arrow under the pointer: -1, 1 or neither.
@@ -191,60 +228,74 @@ pub struct Stepper<'a> {
 
 pub fn stepper(canvas: &mut Canvas, theme: &Theme, rect: Rect, stepper: &Stepper) {
     let parts = stepper_parts(rect);
-    let bg = if stepper.selected { theme.bg } else { theme.surface };
-    canvas.rounded(rect, CONTROL_RADIUS, bg);
+    let inks = Inks::new(theme, stepper.selected);
     for (part, enabled, direction) in [(parts.previous, stepper.previous, -1), (parts.next, stepper.next, 1)] {
-        let colour = if !enabled {
-            bg.mix(theme.muted, 0.28)
-        } else if stepper.hover == direction {
-            canvas.rounded(part, CONTROL_RADIUS, theme.hover);
-            theme.fg
-        } else {
-            theme.muted
-        };
+        if enabled && stepper.hover == direction {
+            canvas.rounded(part, CONTROL_RADIUS, inks.hover);
+        }
+        let colour = if enabled { inks.accent } else { inks.ground.mix(inks.accent, 0.3) };
         let c = part.center();
         let dx = CHEVRON_SCALE * f32::from(direction);
-        let dy = CHEVRON_SCALE * 5.0;
+        let dy = CHEVRON_SCALE * 5.5;
         let points = [
-            Point::new(c.x - 2.0 * dx, c.y - dy),
-            Point::new(c.x + 3.0 * dx, c.y),
-            Point::new(c.x - 2.0 * dx, c.y + dy),
+            Point::new(c.x - 2.5 * dx, c.y - dy),
+            Point::new(c.x + 2.5 * dx, c.y),
+            Point::new(c.x - 2.5 * dx, c.y + dy),
         ];
         canvas.clipped(part, |canvas| canvas.line(&points, 2.2 * CHEVRON_SCALE, colour));
     }
+    centered(canvas, parts.value, stepper.value, STEP_STYLE, inks.text);
+}
 
-    let (index, count) = stepper.pips;
-    let pips = (1..=PIP_LIMIT).contains(&count);
-    let mut label = parts.value;
-    // The two line boxes are 27 and 33 units high in the 34-unit control.
-    label.height = (label.height - if pips { 7.0 } else { 1.0 }).max(0.0);
-    centered(canvas, label, stepper.value, STEP_STYLE, theme.fg);
-    if pips {
-        let pitch = PIP_WIDTH + PIP_GAP;
-        let start = rect.center().x - (count as f32 * pitch - PIP_GAP) / 2.0;
-        let y = rect.bottom() - PIP_BOTTOM - PIP_HEIGHT;
-        canvas.clipped(parts.value, |canvas| {
-            for i in 0..count {
-                let pip = Rect::new(start + i as f32 * pitch, y, PIP_WIDTH, PIP_HEIGHT);
-                let colour = if i == index { theme.accent } else { theme.line_strong };
-                canvas.rounded(pip, PIP_HEIGHT / 2.0, colour);
-            }
-        });
+/// The colours of a row's controls. The selected row is the page inverted.
+pub struct Inks {
+    pub ground: Rgb,
+    pub text: Rgb,
+    pub muted: Rgb,
+    pub accent: Rgb,
+    pub hover: Rgb,
+    /// What a switch or a track is while off or empty.
+    pub off: Rgb,
+}
+
+impl Inks {
+    pub fn new(theme: &Theme, selected: bool) -> Self {
+        let (ground, text) = if selected { (theme.fg, theme.bg) } else { (theme.bg, theme.fg) };
+        let accent = if !selected {
+            theme.accent
+        } else if theme.accent.contrast(ground) < 2.0 {
+            // A black or white accent is the selected row's own colour.
+            text
+        } else {
+            theme.accent.mix(text, 0.3)
+        };
+        Self {
+            ground,
+            text,
+            muted: if selected { text.mix(ground, 0.32) } else { theme.muted },
+            accent,
+            hover: if selected { ground.mix(text, 0.14) } else { theme.hover },
+            off: ground.mix(text, 0.27),
+        }
     }
 }
 
 const SWITCH_INSET: f32 = 3.0;
 
-pub fn switch(canvas: &mut Canvas, theme: &Theme, rect: Rect, on: bool) {
+pub fn switch(canvas: &mut Canvas, theme: &Theme, rect: Rect, on: bool, selected: bool) {
     let end = rect.height.min(rect.width).max(0.0) / 2.0;
     let x = if on { rect.right() - end } else { rect.x + end };
-    canvas.rounded(rect, end, if on { theme.accent } else { theme.line_strong });
+    let inks = Inks::new(theme, selected);
+    let track = if !on { inks.off } else if theme.accent.contrast(inks.ground) < 2.0 { inks.accent } else { theme.accent };
+    canvas.rounded(rect, end, track);
+    // White unless the accent is too pale to show it.
+    let ink = if on && track.contrast(WHITE) < 2.5 { Rgb::hex(0) } else { WHITE };
     let knob = Point::new(x, rect.center().y);
-    canvas.circle(knob, (end - SWITCH_INSET).max(0.0), if on { theme.on_accent } else { WHITE });
+    canvas.circle(knob, (end - SWITCH_INSET).max(0.0), ink);
 }
 
-const THUMB_RADIUS: f32 = 9.0;
-const TRACK_HEIGHT: f32 = 5.0;
+const THUMB_RADIUS: f32 = 7.0;
+const TRACK_HEIGHT: f32 = 4.0;
 
 fn unit(fraction: f32) -> f32 {
     fraction.max(0.0).min(1.0)
@@ -257,16 +308,17 @@ fn slider_travel(rect: Rect) -> (f32, f32) {
 }
 
 /// A slider's track in `rect`, its knob at `fraction` (0 to 1).
-pub fn slider(canvas: &mut Canvas, theme: &Theme, rect: Rect, fraction: f32) {
+pub fn slider(canvas: &mut Canvas, theme: &Theme, rect: Rect, fraction: f32, selected: bool) {
+    let inks = Inks::new(theme, selected);
     let (start, travel) = slider_travel(rect);
     let middle = rect.center().y;
     let x = start + travel * unit(fraction);
     let height = TRACK_HEIGHT.min(rect.height.max(0.0));
     let track = Rect::new(rect.x, middle - height / 2.0, rect.width, height);
-    canvas.rounded(track, height / 2.0, theme.line_strong);
+    canvas.rounded(track, height / 2.0, inks.off);
     let filled = Rect { width: x - rect.x, ..track };
-    canvas.rounded(filled, height / 2.0, theme.accent);
-    canvas.circle(Point::new(x, middle), THUMB_RADIUS.min(rect.width.min(rect.height).max(0.0) / 2.0), theme.fg);
+    canvas.rounded(filled, height / 2.0, inks.accent);
+    canvas.circle(Point::new(x, middle), THUMB_RADIUS.min(rect.width.min(rect.height).max(0.0) / 2.0), inks.text);
 }
 
 /// The fraction a pointer at `x` means on the slider in `rect`.
@@ -314,7 +366,7 @@ pub fn button(
         let bg = if hover { theme.hover } else if selected { theme.bg } else { theme.surface };
         canvas.rounded(rect, CONTROL_RADIUS, bg);
         if look == ButtonLook::Key {
-            canvas.outline(rect, CONTROL_RADIUS, BORDER, theme.line_strong);
+            canvas.outline(rect, CONTROL_RADIUS, BORDER, theme.line.mix(theme.fg, 0.08));
         }
         theme.fg
     };
@@ -327,7 +379,7 @@ const METER_RADIUS: f32 = 2.5;
 
 /// A thin bar filled to `fraction`.
 pub fn meter(canvas: &mut Canvas, theme: &Theme, rect: Rect, fraction: f32, accent: bool) {
-    canvas.rounded(rect, METER_RADIUS, theme.line_strong);
+    canvas.rounded(rect, METER_RADIUS, Inks::new(theme, false).off);
     let filled = Rect { width: rect.width * unit(fraction), ..rect };
     canvas.rounded(filled, METER_RADIUS, if accent { theme.accent } else { theme.fg });
 }
@@ -383,7 +435,7 @@ pub fn vram_bar(canvas: &mut Canvas, theme: &Theme, rect: Rect, vram: &Vram) {
     // The driver may report usage even when no pool breakdown is available.
     let used = position(u128::from(vram.used));
     span(canvas, x, used, if warning { theme.warn } else { theme.fg });
-    span(canvas, x.max(used), rect.right(), theme.line_strong);
+    span(canvas, x.max(used), rect.right(), theme.line);
     if limit > 0 {
         let marker = Rect::new(mark, rect.y - MARK_EXTRA, MARK_WIDTH, rect.height + 2.0 * MARK_EXTRA);
         canvas.rounded(marker, MARK_RADIUS, theme.accent);
@@ -465,6 +517,6 @@ mod tests {
         assert_eq!(row[51], theme.accent.0);
         assert_eq!(row[54], theme.bg.0);
         assert_eq!(row[79], theme.warn.0);
-        assert_eq!(row[80], theme.line_strong.0);
+        assert_eq!(row[80], theme.line.0);
     }
 }

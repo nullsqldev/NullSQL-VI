@@ -5,61 +5,60 @@ use super::{Control, Info, Row, Setting, SettingsView, Target, SIZE};
 use crate::text::{fit, measure, wrap, Face, TextStyle};
 use crate::{widgets, Point, Rect};
 
-pub(super) const EDGE: f32 = 26.0;
 pub(super) const PANEL: Rect = Rect::new(0.0, 0.0, SIZE.width, SIZE.height);
-pub(super) const LEAD: Rect = Rect::new(EDGE, 58.0, SIZE.width - EDGE * 2.0, 56.0);
-const FOOT_HEIGHT: f32 = 52.0;
-pub(super) const FOOT: Rect = Rect::new(0.0, SIZE.height - FOOT_HEIGHT, SIZE.width, FOOT_HEIGHT);
-const MARK: f32 = 28.0;
-pub(super) const LOGO: Rect = Rect::new(EDGE, (LEAD.y - MARK) / 2.0, MARK, MARK);
-const CLOSE_WIDTH: f32 = 102.0;
-const TAB_HEIGHT: f32 = 36.0;
-pub(super) const CLOSE: Rect =
-    Rect::new(SIZE.width - 16.0 - CLOSE_WIDTH, (LEAD.y - TAB_HEIGHT) / 2.0, CLOSE_WIDTH, TAB_HEIGHT);
-pub(super) const TAB: TextStyle = TextStyle::new(Face::ItalicBold, 18.0);
+pub(super) const RADIUS: f32 = 14.0;
+/// The pages down the left side, with the logo above and the memory below.
+pub(super) const RAIL: Rect = Rect::new(0.0, 0.0, 230.0, SIZE.height);
+const RAIL_EDGE: f32 = 14.0;
+pub(super) const LOGO: Rect = Rect::new(20.0, 22.0, 40.0, 40.0);
+/// Where a row's label, the page's title and the footer start.
+const EDGE: f32 = RAIL.width + 32.0;
+const SIDE_EDGE: f32 = 30.0;
+pub(super) const LEAD: Rect = Rect::new(EDGE, 18.0, SIZE.width - SIDE_EDGE - EDGE, 90.0);
+const FOOT_HEIGHT: f32 = 56.0;
+pub(super) const FOOT: Rect = Rect::new(EDGE, SIZE.height - FOOT_HEIGHT, LEAD.width, FOOT_HEIGHT);
+const CLOSE_WIDTH: f32 = 96.0;
+const CLOSE_HEIGHT: f32 = 32.0;
+pub(super) const CLOSE: Rect = Rect::new(
+    FOOT.x + FOOT.width - CLOSE_WIDTH, FOOT.y + (FOOT_HEIGHT - CLOSE_HEIGHT) / 2.0, CLOSE_WIDTH, CLOSE_HEIGHT,
+);
+pub(super) const TAB: TextStyle = TextStyle::new(Face::SemiBold, 15.5);
+/// From a tab's left side to its icon's middle, and to its name.
+pub(super) const TAB_ICON: f32 = 24.0;
+pub(super) const TAB_NAME: f32 = 46.0;
 pub(super) const TITLE: TextStyle = TextStyle::new(Face::Heading, 18.0);
 pub(super) const NOTE: TextStyle = TextStyle::new(Face::Regular, 14.0);
 pub(super) const VALUE: TextStyle = TextStyle::new(Face::SemiBold, 15.5);
+pub(super) const SMALL: TextStyle = TextStyle::new(Face::Regular, 13.0);
 pub(super) const BODY: TextStyle = TextStyle::new(Face::Regular, 14.5);
 pub(super) const RESET: &str = "Reset to default";
 
 pub(super) fn tabs(view: &SettingsView) -> impl Iterator<Item = (usize, Rect)> + '_ {
-    const GAP: f32 = 2.0;
-    const SIDES: f32 = 32.0;
-    let mut x = LOGO.right() + 16.0;
-    // Closer together rather than the last one cut off: every tab stays in sight.
-    let names: f32 = view.tabs.iter().map(|name| measure(name, TAB)).sum();
-    let sides = ((CLOSE.x - x - names) / view.tabs.len().max(1) as f32 - GAP).min(SIDES);
-    let fits = sides >= 20.0;
-    view.tabs.iter().enumerate().map(move |(i, name)| {
-        let width = if fits {
-            measure(name, TAB) + sides
-        } else {
-            let available = (CLOSE.x - x) / (view.tabs.len() - i) as f32 - GAP;
-            (measure(name, TAB) + SIDES).min(available.max(0.0))
-        };
-        let rect = Rect::new(x, CLOSE.y, width, CLOSE.height);
-        x = rect.right() + GAP;
-        (i, rect)
+    const TOP: f32 = 88.0;
+    const PITCH: f32 = 46.0;
+    // Closer together rather than over the memory: every tab stays in sight.
+    let pitch = ((VRAM.y - 12.0 - TOP) / view.tabs.len().max(1) as f32).min(PITCH);
+    view.tabs.iter().enumerate().map(move |(i, _)| {
+        (i, Rect::new(RAIL_EDGE, TOP + i as f32 * pitch, RAIL.width - 2.0 * RAIL_EDGE, pitch - 2.0))
     })
 }
 
-const CARD_WIDTH: f32 = 296.0;
-const SIDE: f32 = SIZE.width - EDGE - CARD_WIDTH;
+const CARD_WIDTH: f32 = 304.0;
+const SIDE: f32 = SIZE.width - SIDE_EDGE - CARD_WIDTH;
 const TOP: f32 = LEAD.y + LEAD.height;
-pub(super) const VRAM: Rect = Rect::new(SIDE, TOP + 14.0, CARD_WIDTH, 68.0);
-pub(super) const INSET: f32 = 18.0;
+pub(super) const VRAM: Rect = Rect::new(24.0, SIZE.height - 86.0, RAIL.width - 48.0, 64.0);
+pub(super) const INSET: f32 = 22.0;
 pub(super) const INNER: f32 = CARD_WIDTH - 2.0 * INSET;
-pub(super) const BAR: Rect = Rect::new(SIDE + INSET, VRAM.y + 43.0, INNER, 8.0);
-const LIST_X: f32 = 12.0;
-pub(super) const LIST: Rect = Rect::new(LIST_X, TOP, SIDE - 22.0 - LIST_X, FOOT.y - TOP);
+pub(super) const BAR: Rect = Rect::new(VRAM.x, VRAM.y + VRAM.height - 9.0, VRAM.width, 6.0);
+const LIST_X: f32 = EDGE - 16.0;
+pub(super) const LIST: Rect = Rect::new(LIST_X, TOP, SIDE - 14.0 - LIST_X, FOOT.y - TOP);
 const ROW_WIDTH: f32 = LIST.width - 8.0;
 const RIGHT: f32 = LIST.x + ROW_WIDTH - 8.0;
-const VALUE_RIGHT: f32 = RIGHT - 6.0;
+pub(super) const VALUE_RIGHT: f32 = RIGHT - 8.0;
 const VALUE_GAP: f32 = 13.0;
-const ROW_HEIGHT: f32 = 44.0;
+const ROW_HEIGHT: f32 = 46.0;
 const BUTTON_HEIGHT: f32 = 34.0;
-const CONTROL_WIDTH: f32 = 232.0;
+const CONTROL_WIDTH: f32 = 216.0;
 pub(super) const LABEL_X: f32 = EDGE;
 pub(super) const NOTE_HEIGHT: f32 = 20.0;
 pub(super) const TRACK: Rect = Rect::new(LIST.x + ROW_WIDTH, LIST.y, 12.0, LIST.height);
@@ -152,9 +151,9 @@ impl List {
 pub(super) fn control_rect(control: &Control, middle: f32) -> Rect {
     let place = |x: f32, width, height| Rect::new(x - width, middle - height / 2.0, width, height);
     match control {
-        Control::Switch(_) => place(VALUE_RIGHT, 46.0, 26.0),
+        Control::Switch(_) => place(VALUE_RIGHT, 42.0, 24.0),
         // Reserve the widest readout so the track stays put during a drag.
-        Control::Slider { .. } => place(VALUE_RIGHT - measure("4000 nits", VALUE).ceil() - VALUE_GAP, 164.0, 24.0),
+        Control::Slider { .. } => place(VALUE_RIGHT - measure("4000 nits", VALUE).ceil() - VALUE_GAP, 132.0, 24.0),
         Control::Key { text, .. } => {
             place(RIGHT, (measure(text, VALUE) + 24.0).clamp(120.0, CONTROL_WIDTH), BUTTON_HEIGHT)
         }
@@ -166,8 +165,11 @@ pub(super) fn control_rect(control: &Control, middle: f32) -> Rect {
             };
             place(RIGHT, (inside + 24.0).clamp(120.0, CONTROL_WIDTH), BUTTON_HEIGHT)
         }
+        Control::Fixed(text) => {
+            place(VALUE_RIGHT, (measure(text, VALUE) + 1.0).min(CONTROL_WIDTH - 8.0), BUTTON_HEIGHT)
+        }
         Control::Button(text) => place(RIGHT, button_width(text), BUTTON_HEIGHT),
-        _ => place(RIGHT, CONTROL_WIDTH, BUTTON_HEIGHT),
+        Control::Stepper { .. } => place(RIGHT, CONTROL_WIDTH, BUTTON_HEIGHT),
     }
 }
 
@@ -196,7 +198,8 @@ pub(super) fn slider_value(track: Rect) -> Rect {
 }
 
 pub(super) const TAG: TextStyle = TextStyle::new(Face::SemiBold, 12.5);
-pub(super) const LABEL: TextStyle = TextStyle::new(Face::Regular, 15.5);
+pub(super) const LABEL: TextStyle = TextStyle::new(Face::Regular, 16.0);
+pub(super) const LABEL_SELECTED: TextStyle = TextStyle::new(Face::Bold, 16.0);
 
 pub(super) struct Label {
     pub text: String,
@@ -204,14 +207,14 @@ pub(super) struct Label {
     pub dot: Option<Point>,
 }
 
-pub(super) fn label(setting: &Setting, control: Rect) -> Label {
+pub(super) fn label(setting: &Setting, control: Rect, style: TextStyle) -> Label {
     const TAG_GAP: f32 = 10.0;
     const DOT_GAP: f32 = 9.0;
     let tag_width = setting.tag.as_ref().map(|s| (measure(&s.text, TAG) + 14.0).min(150.0));
     let extra = tag_width.map_or(0.0, |w| w + TAG_GAP)
         + if setting.changed { DOT_GAP + 2.0 * DOT_RADIUS } else { 0.0 };
-    let text = fit(&setting.label, LABEL, control.x - LABEL_X - 16.0 - extra);
-    let x = LABEL_X + measure(&text, LABEL);
+    let text = fit(&setting.label, style, control.x - LABEL_X - 16.0 - extra);
+    let x = LABEL_X + measure(&text, style);
     let y = control.center().y;
     let tag = tag_width.map(|w| Rect::new(x + TAG_GAP, y - 10.0, w, 20.0));
     let dot = setting.changed.then(|| Point::new(tag.map_or(x, |r| r.right()) + DOT_GAP + DOT_RADIUS, y));
@@ -219,10 +222,6 @@ pub(super) fn label(setting: &Setting, control: Rect) -> Label {
 }
 
 pub(super) const DOT_RADIUS: f32 = 3.5;
-
-pub(super) fn slab(tab: Rect) -> Rect {
-    Rect { x: tab.x + 3.0, width: (tab.width - 6.0).max(0.0), ..tab }
-}
 
 pub(super) fn rule(x: f32, y: f32, right: f32) -> Rect {
     Rect::new(x, y, right - x, 1.0)
@@ -236,7 +235,7 @@ pub(super) fn target(view: &SettingsView, at: Point) -> Option<Target> {
     if CLOSE.contains(at) {
         return Some(Target::Close);
     }
-    if at.y < LEAD.y {
+    if at.x < RAIL.right() {
         return tabs(view).find(|(_, rect)| rect.contains(at)).map(|(i, _)| Target::Tab(i));
     }
     if at.x >= SIDE && view.info.reset && InfoCard::new(view).reset.is_some_and(|r| r.contains(at)) {
@@ -272,6 +271,8 @@ pub(super) fn target(view: &SettingsView, at: Point) -> Option<Target> {
     Some(Target::Row(i))
 }
 
+/// How high the light columns above the text are.
+pub(super) const BEAMS: f32 = 84.0;
 pub(super) const TITLE_HEIGHT: f32 = 23.0;
 pub(super) const FACT_HEIGHT: f32 = 23.0;
 
@@ -290,14 +291,15 @@ pub(super) struct InfoCard {
 
 impl InfoCard {
     pub fn new(view: &SettingsView) -> Self {
-        const BOTTOM: f32 = 15.0;
+        const BOTTOM: f32 = 22.0;
+        const LEAST: f32 = 408.0;
         const BEFORE_FACTS: f32 = 11.0;
         const AFTER_NOTICE: f32 = 8.0;
         const FACT_MARGINS: f32 = BEFORE_FACTS + 12.0 - (FACT_HEIGHT - NOTE_HEIGHT);
         let Info { title, notice, about, facts, reset } = &view.info;
-        let y = if view.vram.is_some() { VRAM.bottom() + 10.0 } else { VRAM.y };
+        let y = LIST.y + 4.0;
         let title = wrap(title, TITLE, INNER, 2);
-        let title_y = y + 14.0;
+        let title_y = y + INSET + BEAMS + 18.0;
         let notice_y = title_y + title.len() as f32 * TITLE_HEIGHT + 5.0;
         let reset_height = if *reset { BUTTON_HEIGHT } else { 0.0 };
         let available = FOOT.y - 16.0 - BOTTOM - reset_height - notice_y;
@@ -318,7 +320,7 @@ impl InfoCard {
         let end = about_y + about.len() as f32 * NOTE_HEIGHT;
         let facts_y = end + BEFORE_FACTS;
         let reset = reset.then(|| Rect::new(SIDE + INSET, end + facts_height, button_width(RESET), BUTTON_HEIGHT));
-        let rect = Rect::new(SIDE, y, CARD_WIDTH, end + facts_height + reset_height + BOTTOM - y);
+        let rect = Rect::new(SIDE, y, CARD_WIDTH, (end + facts_height + reset_height + BOTTOM - y).max(LEAST));
         Self { rect, title, notice, about, title_y, notice_y, about_y, facts_y, fact_count, reset }
     }
 }

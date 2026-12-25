@@ -1222,7 +1222,7 @@ fn settings_mouse_clicks_the_displayed_switch_and_scrolls_both_ways() {
     let view = s.menu.shown.as_ref().unwrap();
     let row = view.selected;
     let y = (0..larp_overlay::settings::SIZE.height as i32).step_by(4)
-        .find(|&y| view.target(Point::new(80.0, y as f32)) == Some(Target::Row(row))).unwrap();
+        .find(|&y| view.target(Point::new(300.0, y as f32)) == Some(Target::Row(row))).unwrap();
     let at = (0..larp_overlay::settings::SIZE.width as i32).step_by(8)
         .map(|x| Point::new(x as f32, y as f32 + 18.0))
         .find(|&p| view.target(p) == Some(Target::Switch(row))).unwrap();
