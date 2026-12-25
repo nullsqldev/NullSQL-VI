@@ -1039,7 +1039,7 @@ function mountShell(): void {
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
       <aside class="rail" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region aria-label="NullSQL, edited VODKA version">${brandMark}<span class="brand-text" data-tauri-drag-region><b data-tauri-drag-region>NullSQL</b><small class="brand-by" data-tauri-drag-region>Edited VODKA version</small></span></div>
+        <div class="brand" data-tauri-drag-region aria-label="NullSQL Final V1, edited VODKA version">${brandMark}<span class="brand-text" data-tauri-drag-region><b data-tauri-drag-region>NullSQL</b><small class="brand-by" data-tauri-drag-region>Final V1, edited VODKA</small></span></div>
         <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
           <span class="slab"></span>
           ${primary.map(id => `<button class="nv${groupStarts.includes(id) ? ' nv-group' : ''}" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
