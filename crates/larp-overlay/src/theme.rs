@@ -279,13 +279,12 @@ impl Theme {
     }
 
     /// Mouse prompts have a fixed white shell and black outline. Start with
-    /// pink when no palette was supplied, then apply the same preset resets
+    /// violet when no palette was supplied, then apply the same preset resets
     /// and overrides as the panels. Monochrome defaults are near black or
     /// white, but a contrasting custom accent on those themes still wins.
     pub fn prompt_accent(spec: &str) -> Rgb {
         const FALLBACK: Rgb = Rgb::hex(0xff3ea5);
-        let default = Self { accent: FALLBACK, ..Self::EMBER };
-        let accent = Self::parse_from(spec, default).accent;
+        let accent = Self::parse_from(spec, Self::NULLSQL).accent;
         // Keep Ocean (about 1.65:1 against white) while excluding colours
         // that disappear into either of the two fixed surfaces.
         if accent.contrast(Rgb::hex(0)) < 1.5 || accent.contrast(Rgb::hex(0xffffff)) < 1.5 {
@@ -405,20 +404,25 @@ mod tests {
     #[test]
     fn mouse_accents_follow_the_last_preset_and_valid_overrides() {
         for (spec, expected) in [
-            ("ember", 0xf97316),
+            ("ember", 0xa855f7),
             ("vice", 0xff4d8d),
             ("ocean", 0x18e0d0),
             ("leonida", 0xff9442),
             ("preset = INK ; Accent = #12aBcD ; fg=#abc123", 0x12abcd),
             ("accent=123456", 0x123456),
-            ("vice;accent=#00aacc;ember", 0xf97316),
+            ("", 0xa855f7),
+            ("unknown", 0xa855f7),
+            ("accent=#xyzxyz", 0xa855f7),
+            ("obsidian", 0xa855f7),
+            ("ink", 0xa855f7),
+            ("vice;accent=#00aacc;ember", 0xa855f7),
             ("ocean;accent=#bad;unknown", 0x18e0d0),
             ("vice;accent=#00aacc;accent=#aa4488;accent=oops", 0xaa4488),
         ] {
             assert_eq!(Theme::prompt_accent(spec), Rgb::hex(expected), "{spec}");
         }
         for spec in [
-            "", "unknown", "accent=#xyzxyz", "obsidian", "zinc", "ink", "paper", "chalk",
+            "zinc", "paper", "chalk",
             "accent=#00aacc;preset=paper", "vice;accent=#fefefe", "ocean;accent=#010101",
         ] {
             assert_eq!(Theme::prompt_accent(spec), Rgb::hex(0xff3ea5), "{spec}");
