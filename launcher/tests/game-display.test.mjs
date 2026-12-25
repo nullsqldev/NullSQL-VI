@@ -107,6 +107,7 @@ test('Auto resolution follows the display the game opens on', async () => {
 
 test('choosing a display keeps its name for when it is disconnected', async () => {
   setup('last', twins)
+  state.tab = 'Settings'
   // The save indicators have no page here.
   document.getElementById = document.querySelector = () => null
   document.querySelectorAll = () => []

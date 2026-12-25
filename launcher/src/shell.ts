@@ -5,7 +5,7 @@ import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip
 import { applyGraphicsPreset, resetExperimental, undoGraphicsPreset } from './graphics-presets'
 import { clearTrimUndo, handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
-import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose } from './updates'
+import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, positionUpdateMenu, showPreviousVersions, showUpdate, updateLocksClose, updateMenu } from './updates'
 import { icons, pathsReady } from './controls'
 import { refreshDisplays } from './displays'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -23,7 +23,8 @@ import { handlePerfAction, perfPage } from './pages/perf'
 import { logsPage, renderLogActions, runLogAction } from './pages/logs'
 import { benchmarkPage } from './pages/benchmark'
 import { modsPage, refreshMods, runModAction } from './pages/mods'
-import { gameFileWarning, launchNotices, playHeading, playPage, updateFactsBar, updateQuickGraphics, updateShaderDrawer } from './pages/play'
+import { playPage } from './pages/home'
+import { gameFileWarning, launchNotices, playHeading, updateFactsBar, updateQuickGraphics, updateShaderDrawer } from './pages/play'
 import { refreshSaveSources, runSaveAction, savesPage } from './pages/saves'
 import {
   drawSettingsTabContent,
@@ -79,7 +80,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 
 const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
-  Play: { label: 'Play', icon: icons.play, page: playPage },
+  Play: { label: 'Home page', icon: icons.home, page: playPage },
   AutoConfig: { label: 'AutoConfig', icon: icons.auto, page: autoConfigPage },
   Settings: { label: 'Settings', icon: icons.settings, page: settingsPage },
   Benchmark: { label: 'Benchmark', icon: icons.benchmark, page: benchmarkPage },
@@ -90,7 +91,7 @@ const pages: Record<Tab, { label: string; icon: string; page: Page }> = {
   Repair: { label: 'Repair', icon: icons.repair, page: repairPage },
   System: { label: 'System', icon: icons.setup, page: systemPage },
   Logs: { label: 'Logs', icon: icons.console, page: logsPage },
-  Perf: { label: 'Performance', icon: icons.setup, page: perfPage },
+  Perf: { label: 'Performance', icon: icons.benchmark, page: perfPage },
   Presence: { label: 'Discord', icon: icons.discord, page: presencePage },
 }
 
@@ -151,7 +152,7 @@ function startBootSplash(): void {
 }
 
 function getPageTitleHtml(): string {
-  return esc(state.tab === 'Play' ? playHeading()[0] : t(state.tab))
+  return esc(state.tab === 'Play' ? '' : t(pages[primaryTab()].label))
 }
 
 function getTopbarSubtitle(): string {
@@ -436,11 +437,9 @@ function applyTokenColorChange(tokenKey: string, hexValue: string, fromCoreAccen
   scheduleColorSave()
 }
 
-const primary: Tab[] = ['Settings', 'Saves', 'Mods', 'System', 'AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair', 'Presence']
-/** NullSQL's own tabs: the second row when the top bar uses two. */
-const nullsqlTabs: readonly Tab[] = ['AutoConfig', 'Gallery', 'Perf', 'Monitor', 'Repair', 'Presence']
-// The tabs wrap onto a second row here, so both rows hold five.
-const ROW_BREAK: Tab = 'Gallery'
+const primary: Tab[] = ['Play', 'Settings', 'AutoConfig', 'Mods', 'Saves', 'Gallery', 'Perf', 'Monitor', 'System', 'Repair', 'Presence']
+/** The first page of each group in the rail: the game, your files, your PC, Discord. */
+const groupStarts: readonly Tab[] = ['Settings', 'Saves', 'Perf', 'Presence']
 const subTabs: Partial<Record<Tab, string[]>> = {
   get System() {
     return state.boot?.platform.actions.includes('benchmark')
@@ -450,7 +449,7 @@ const subTabs: Partial<Record<Tab, string[]>> = {
 }
 
 function primaryTab(): Tab {
-  return state.tab === 'Logs' || state.tab === 'Benchmark' ? 'System' : state.tab === 'Play' ? 'Settings' : state.tab
+  return state.tab === 'Logs' || state.tab === 'Benchmark' ? 'System' : state.tab
 }
 
 function sectionTabs(): string {
@@ -542,7 +541,7 @@ function renderPane(): void {
   const canvas = el('canvas')
   const pane = el('pane')
   if (!canvas || !pane) return
-  if (state.tab === 'Play' && !state.firstRunPending) state.tab = 'Settings'
+  el('app-frame')!.dataset.screen = state.tab === 'Play' && state.firstRunPending ? 'Setup' : state.tab
   canvas.dataset.screen = state.tab
   canvas.dataset.sub = state.subTab
   const sub = el('section-tabs')!
@@ -669,7 +668,7 @@ function normalizeTab(value: string): Tab {
 }
 
 function selectTab(destination: string, focus = false): void {
-  const next = destination === 'Play' && !state.firstRunPending ? 'Settings' : normalizeTab(destination)
+  const next = normalizeTab(destination)
   const sub = destination === 'Runtimes' ? 'Runtimes' : destination === 'Setup' ? 'Health'
     : next === 'Logs' || next === 'Benchmark' ? next
     : destination === 'Benchmark' ? 'Health'
@@ -1024,28 +1023,7 @@ async function syncWindowMaxState(): Promise<void> {
 
 let shellObserver: ResizeObserver | undefined
 
-function fitTopBar(): void {
-  const top = app.querySelector<HTMLElement>('.top')
-  const nav = top?.querySelector<HTMLElement>('.nav')
-  if (!top || !nav) return
-  // Measure only tab boxes. The animated slab and badge can extend beyond them.
-  const tabs = nav.querySelectorAll<HTMLElement>('.nv')
-  const overflows = () => {
-    const first = tabs[0].getBoundingClientRect()
-    const last = tabs[tabs.length - 1].getBoundingClientRect()
-    const span = Math.max(first.right, last.right) - Math.min(first.left, last.left)
-    const padding = parseFloat(getComputedStyle(nav).paddingInlineStart)
-    return span + 2 * padding > nav.getBoundingClientRect().width + 0.5
-  }
-  // NullSQL: more tabs than upstream. Shrink them first, then use two rows.
-  top.classList.remove('compact-links', 'two-rows')
-  if (!overflows()) return
-  top.classList.add('two-rows')
-  if (nav.scrollWidth > nav.clientWidth + 0.5) top.classList.add('compact-links')
-}
-
 function fitShell(): void {
-  fitTopBar()
   positionMarks()
   positionUpdateMenu()
 }
@@ -1059,24 +1037,25 @@ function mountShell(): void {
   closeDropdown(app)
   app.innerHTML = `
     <div class="app-frame" id="app-frame">
-      <div class="titlebar" data-tauri-drag-region>
+      <aside class="rail" data-tauri-drag-region>
+        <div class="brand" data-tauri-drag-region aria-label="VODKA edited by NULLSQL">${brandMark}<span class="brand-text" data-tauri-drag-region><b data-tauri-drag-region>VODKA</b><small class="brand-by" data-tauri-drag-region>by NullSQL</small></span></div>
+        <nav class="nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
+          <span class="slab"></span>
+          ${primary.map(id => `<button class="nv${groupStarts.includes(id) ? ' nv-group' : ''}" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
+            title="${tx(pages[id].label)}" aria-selected="${id === primaryTab()}">${pages[id].icon}<span class="nv-label">${tx(pages[id].label)}</span>
+            ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
+          </button>`).join('')}
+        </nav>
+        <div class="grow" data-tauri-drag-region></div>
+        ${updateMenu()}
+      </aside>
+      <header class="titlebar" data-tauri-drag-region>
+        <div class="page-title" id="topbar-title" data-tauri-drag-region></div>
         <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
           <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
           <button type="button" class="win-btn" id="win-max-btn" data-action="win-max" title="${tx('Maximize')}" aria-label="${tx('Maximize window')}">${icons.winMax}</button>
           <button type="button" class="win-btn close" data-action="win-close" title="${tx('Close')}" aria-label="${tx('Close window')}">${icons.winClose}</button>
         </div>
-      </div>
-
-      <header class="top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region aria-label="VODKA edited by NULLSQL">${brandMark}<span class="brand-text" data-tauri-drag-region><b data-tauri-drag-region>VODKA</b><small class="brand-by" data-tauri-drag-region>edited by NULLSQL</small></span></div>
-        <nav class="nav" role="tablist" aria-label="${tx('Primary views')}">
-          <span class="slab"></span>
-          ${primary.map(id => `${id === ROW_BREAK ? '<span class="nv-break" aria-hidden="true"></span>' : ''}<button class="nv${nullsqlTabs.includes(id) ? ' nv-nullsql' : ''}" id="tab-${id}" role="tab" data-tab="${id}" aria-controls="pane"
-            aria-selected="${id === primaryTab()}">${tx(pages[id].label)}
-            ${id === 'System' ? '<span class="badge" id="nav-badge-system" aria-hidden="true" hidden></span>' : ''}
-          </button>`).join('')}
-        </nav>
-        <div class="grow" data-tauri-drag-region></div>
       </header>
       <div id="section-tabs" class="tabs" hidden></div>
       <main class="canvas" id="canvas">
@@ -1124,7 +1103,7 @@ function mountShell(): void {
     if (entries.some(entry => entry.target !== menu)) fitShell()
     else positionUpdateMenu()
   })
-  shellObserver.observe(app.querySelector('.top')!)
+  shellObserver.observe(app.querySelector('.rail')!)
   shellObserver.observe(menu)
   fitShell()
   for (const menu of app.querySelectorAll<HTMLElement>('.action-menu')) {

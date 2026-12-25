@@ -2497,4 +2497,5 @@ export default {
   "The controller could not be read. Change buttons in the game menu instead.": "Не удалось прочитать геймпад. Измените кнопки в меню игры.",
   "Aircraft bumper yaw (Controls) puts yaw on L1/R1, fire on Cross and the weapon wheel on Square.": "Рыскание бамперами (Управление): рыскание на L1/R1, огонь на кресте, колесо оружия на квадрате.",
   "Controller's own": "Цвет геймпада",
+  "Home page": "Главная",
 } satisfies Record<string, string>

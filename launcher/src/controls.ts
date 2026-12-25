@@ -1109,6 +1109,7 @@ export const runtimeHighlights: Record<string, string> = {
 
 /* Crisp 1.5px stroke monochrome SVG icons (100% inline, CSP 'self' compliant) */
 export const icons = {
+  home: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7 8 2.4 13.5 7v5.6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z"/><path d="M6.3 13.5V9.6h3.4v3.9"/></svg>`,
   repair: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 2.2a3.3 3.3 0 0 0-3.9 4.4L2.2 10.7a1.4 1.4 0 0 0 2 2l4.1-4.1a3.3 3.3 0 0 0 4.4-3.9l-2 2-1.9-.5-.5-1.9z"/></svg>`,
   discord: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 3.6c1.1-.5 2.2-.8 2.6-.8l.3.6c.6-.1 1.2-.1 1.8 0l.3-.6c.4 0 1.5.3 2.6.8 1.3 2 1.8 4.2 1.6 6.6-1 .8-2.1 1.3-3.1 1.6l-.7-1.1M4.2 3.6C2.9 5.6 2.4 7.8 2.6 10.2c1 .8 2.1 1.3 3.1 1.6l.7-1.1M4.6 10c2.2 1 4.6 1 6.8 0"/><circle cx="6" cy="7.6" r=".8"/><circle cx="10" cy="7.6" r=".8"/></svg>`,
   monitor: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5h3l2-5 3 9 2-4h3"/></svg>`,

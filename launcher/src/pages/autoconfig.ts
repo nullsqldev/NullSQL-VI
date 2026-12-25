@@ -344,6 +344,7 @@ function renderResult(): string {
 function renderAuto(): string {
   const idle = phase === 'idle'
     ? `<div class="auto-start">
+        <h1>${tx('Settings made for your PC')}</h1>
         <p>${tx('Answer a few questions about how you like to play, then let VODKA check your PC. It reads your graphics card, video memory, memory, processor and screen, and builds a config that fits both. Nothing changes until you activate it.')}</p>
         <div class="auto-q-actions">
           <button type="button" class="btn primary" data-action="auto-start">${tx('Start')}</button>

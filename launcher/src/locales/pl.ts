@@ -2255,4 +2255,5 @@ export default {
   "The controller could not be read. Change buttons in the game menu instead.": "Nie udało się odczytać kontrolera. Zmień przyciski w menu gry.",
   "Aircraft bumper yaw (Controls) puts yaw on L1/R1, fire on Cross and the weapon wheel on Square.": "Odchylenie samolotu przyciskami LB i RB (Sterowanie) daje odchylenie na L1/R1, strzał na Krzyżyku i koło broni na Kwadracie.",
   "Controller's own": "Kolor kontrolera",
+  "Home page": "Start",
 } satisfies Record<string, string>

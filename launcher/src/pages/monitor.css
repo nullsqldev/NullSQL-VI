@@ -41,9 +41,7 @@
 
 .mon-label {
   color: var(--fg-muted);
-  font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 11.5px;
 }
 
 .mon-value {

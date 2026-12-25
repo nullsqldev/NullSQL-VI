@@ -1,0 +1,80 @@
+/* Home: the V in light, three figures, the latest screenshots. The dock below carries the state and Play. */
+#canvas[data-screen='Play'] .canvas-inner:has(.home) {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  height: 100%;
+  padding: 0;
+}
+#canvas[data-screen='Play'] .canvas-inner:has(.home) > :not(#pane) { margin: 44px var(--gutter) -20px; z-index: 1; }
+#pane:has(> .home) { flex: 1; min-height: 0; }
+.home {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  height: 100%;
+  padding: 64px var(--gutter) 160px;
+}
+.home-field {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 32% 0;
+  width: 68%;
+  height: 100%;
+  pointer-events: none;
+}
+.home-readouts {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.readout {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  text-align: start;
+  cursor: pointer;
+}
+.readout-value {
+  font: 700 34px/1 Archivo, var(--font-sans);
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+}
+.readout-value small {
+  margin-inline-start: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--fg-muted);
+}
+.readout-label { color: var(--fg-muted); font: 500 14px/1.3 var(--font-sans); }
+.readout:hover .readout-label { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.home-shots {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+.home-shot {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.home-shot img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0.8; transition: opacity 0.15s; }
+.home-shot:hover img, .home-shot:focus-visible img { opacity: 1; }
+@media (max-height: 640px) {
+  .home { padding-top: 40px; gap: 12px; }
+  .home-readouts { gap: 12px; }
+  .readout-value { font-size: 26px; }
+}
+@media (max-height: 520px) { .home-shots { display: none; } }

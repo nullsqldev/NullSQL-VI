@@ -22,9 +22,9 @@ import { ShaderStats } from '../shaderStats'
 import { state } from '../state'
 import { type LogLine, type ProcessKind } from '../types'
 import { esc } from '../ui'
-import { type Page, views } from '../views'
+import { views } from '../views'
 import { consoleField } from './settings/presets'
-import { firstRunPlayHint, firstRunReady, firstRunSubtitle, renderFirstRunSetup, showFirstRun, updateFirstRunActions } from './first-run'
+import { firstRunPlayHint, firstRunReady, firstRunSubtitle, showFirstRun } from './first-run'
 import { sessionSignature } from './perf'
 
 function resetLiveMetrics(kind: ProcessKind): void {
@@ -239,13 +239,8 @@ export function launchNotices(): string {
       `
 }
 
-const playPage: Page = {
-  render: renderFirstRunSetup, restoreFocus: true, update: updateFirstRunActions,
-}
-
 export {
   ingestLogMetrics,
-  playPage,
   resetLiveMetrics,
   updateFactsBar,
   playHeading,

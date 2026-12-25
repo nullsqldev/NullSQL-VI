@@ -2846,4 +2846,11 @@ export default {
   "Delete screenshots": "Supprimer les captures",
   "{0} screenshots could not be deleted.": "{0} captures n’ont pas pu être supprimées.",
   "{0} screenshots deleted.": "{0} captures supprimées.",
+  "Home page": "Accueil",
+  "Last session": "Dernière session",
+  "Video memory planned": "Mémoire vidéo prévue",
+  "of {0} GB": "sur {0} Go",
+  "Settings made for your PC": "Des réglages faits pour ton PC",
+  "Video memory": "Mémoire vidéo",
+  "The game is not running.": "Le jeu n’est pas lancé.",
 } satisfies Record<string, string>

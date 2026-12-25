@@ -30,8 +30,8 @@ html, body {
 }
 
 .boot-splash-word {
-  font: italic 900 34px/1 Archivo, system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  font: 800 30px/1 Archivo, system-ui, sans-serif;
+  font-stretch: 125%;
   color: var(--fg, #f5f2ee);
 }
 

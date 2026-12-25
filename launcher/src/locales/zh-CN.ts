@@ -2444,4 +2444,5 @@ export default {
   "The controller could not be read. Change buttons in the game menu instead.": "无法读取手柄。请在游戏菜单中更改按键。",
   "Aircraft bumper yaw (Controls) puts yaw on L1/R1, fire on Cross and the weapon wheel on Square.": "肩键控制飞行器偏航（操作设置）会把偏航放在 L1/R1，开火放在 × 键，武器轮盘放在 □ 键。",
   "Controller's own": "手柄自身颜色",
+  "Home page": "主页",
 } satisfies Record<string, string>

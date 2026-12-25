@@ -2459,4 +2459,5 @@ export default {
   "The controller could not be read. Change buttons in the game menu instead.": "컨트롤러를 읽을 수 없습니다. 게임 메뉴에서 버튼을 변경하세요.",
   "Aircraft bumper yaw (Controls) puts yaw on L1/R1, fire on Cross and the weapon wheel on Square.": "항공기 범퍼 요 조작(조작)을 켜면 요는 L1/R1, 발사는 X 버튼, 무기 휠은 □ 버튼이 됩니다.",
   "Controller's own": "컨트롤러 기본 색",
+  "Home page": "홈",
 } satisfies Record<string, string>

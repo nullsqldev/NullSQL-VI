@@ -8,11 +8,9 @@ import { playWhenDone, shadersReady } from './preparation'
 import { el, formatDuration, tx } from './render'
 import { state } from './state'
 import { esc } from './ui'
-import { updateMenu } from './updates'
 
 function actionbar(): string {
   return `<footer class="actionbar">
-    ${updateMenu()}
     <button type="button" class="foot-status" id="foot-status" data-action="rail-status" title="${tx('Show details')}" hidden>
       <strong id="rail-status-text"></strong>
       <span id="rail-status-detail"></span>

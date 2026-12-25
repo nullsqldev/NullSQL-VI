@@ -79,9 +79,7 @@
   padding: 2px 8px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 11px;
 }
 
 .rep-item.is-blocking .rep-badge { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }

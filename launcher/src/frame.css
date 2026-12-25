@@ -1,0 +1,355 @@
+/* The NullSQL frame: rail, header and dock around every page.
+ * Black ground, white for what is chosen, violet for what acts. Type is Archivo, set wide for titles. */
+:root {
+  --rail: 208px;
+  --head: 60px;
+  --dock: 76px;
+  --inset: clamp(18px, 2.6vw, 40px);
+  --display: Archivo, var(--font-sans);
+  --slab: var(--accent);
+}
+.app-frame {
+  display: grid;
+  grid-template: var(--head) auto minmax(0, 1fr) auto / var(--rail) minmax(0, 1fr);
+  border: 0;
+  box-shadow: none;
+}
+.app-frame > .titlebar { grid-area: 1 / 2; }
+.app-frame > .tabs { grid-area: 2 / 2; }
+.app-frame > .canvas { grid-area: 3 / 2; }
+.app-frame > .actionbar { grid-area: 4 / 2; }
+
+/* ------------------------------------------------------------------ rail */
+.app-frame > .rail {
+  container: none;
+  grid-area: 1 / 1 / -1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: auto;
+  padding: 0 12px 12px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  border-inline-end: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+.rail .grow {
+  flex: 1;
+  min-height: 12px;
+}
+.brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 74px;
+  padding-inline: 8px;
+  direction: ltr;
+}
+.brand-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
+.brand-text {
+  display: grid;
+  gap: 4px;
+}
+.brand b {
+  color: var(--fg);
+  font: 800 19px/1 var(--display);
+  font-stretch: 125%;
+}
+.brand-by {
+  color: var(--fg-muted);
+  font: 500 12px/1 var(--font-sans);
+}
+.nav {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.slab {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--h, 0);
+  border-radius: 9px;
+  background: var(--surface-hover);
+  transform: translateY(var(--y, 0));
+  transition: transform 0.28s var(--ease);
+  pointer-events: none;
+}
+.nv {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 36px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--fg-muted);
+  font: 550 14.5px/1.2 var(--font-sans);
+  text-align: start;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.nv-group { margin-top: 15px; }
+.nv svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.nv-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv:hover,
+.nv[aria-selected='true'] { color: var(--fg); }
+.nv[aria-selected='true'] { font-weight: 650; }
+.nv[aria-selected='true'] svg { color: var(--accent); }
+.nv .badge {
+  position: static;
+  min-width: 19px;
+  margin-inline-start: auto;
+  padding: 4px 5px;
+  border-radius: 6px;
+  background: var(--warn);
+  color: var(--bg);
+  font: 700 11px/1 var(--font-sans);
+  text-align: center;
+}
+.rail-update-btn {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--fg-muted);
+  font: 500 12.5px/1.35 var(--font-sans);
+  text-align: start;
+  cursor: pointer;
+}
+.rail-update-btn:hover:enabled { background: var(--surface); color: var(--fg); }
+.rail-update-ver { color: var(--fg); font-weight: 650; }
+.rail-update-btn.has-update,
+.rail-update-btn.has-update .rail-update-ver { background: var(--accent); color: var(--accent-fg); }
+
+/* ---------------------------------------------------------------- header */
+.app-frame > .titlebar {
+  position: relative;
+  z-index: 4;
+  height: auto;
+  padding: 0;
+  justify-content: space-between;
+  border: 0;
+  background: none;
+}
+.page-title {
+  padding-inline: max(var(--inset), calc((100% - var(--wide)) / 2)) 16px;
+  color: var(--fg);
+  font: 750 21px/1.2 var(--display);
+  font-stretch: 122%;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.win-controls {
+  align-self: flex-start;
+  height: 34px;
+  margin-inline-start: auto;
+}
+
+/* ------------------------------------------------------------------ dock */
+.actionbar {
+  position: relative;
+  z-index: 3;
+  height: var(--dock);
+  min-height: 0;
+  gap: 20px;
+  padding-inline: var(--gutter);
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+.actionbar .foot-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 4px 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+.foot-status > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#rail-status-text {
+  color: var(--fg);
+  font: 700 16px/1.3 var(--display);
+  font-stretch: 112%;
+}
+#rail-status-detail {
+  color: var(--fg-muted);
+  font: 500 14px/1.4 var(--font-sans);
+}
+#rail-status-detail:empty { display: none; }
+.actionbar .shader-progress { flex: 0 1 240px; }
+.actionbar .shader-progress > div:first-child { flex-wrap: nowrap; white-space: nowrap; }
+#shader-pct { font: 700 15px var(--font-sans); }
+.actionbar .launch-group {
+  flex: none;
+  gap: 2px;
+  margin-inline-start: 0;
+}
+#topbar-launch,
+#launch-more {
+  height: 48px;
+  min-height: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  transition: background-color 0.15s;
+}
+#topbar-launch {
+  width: auto;
+  min-width: 168px;
+  padding: 0 26px;
+  gap: 12px;
+  font: 800 19px/1 var(--display);
+  font-stretch: 118%;
+  letter-spacing: 0;
+}
+#topbar-launch svg { width: 18px; height: 18px; }
+#launch-more { width: 42px; border-radius: 12px; }
+.launch-group:has(#launch-more:not([hidden])) #topbar-launch { border-start-end-radius: 4px; border-end-end-radius: 4px; }
+#launch-more { border-start-start-radius: 4px; border-end-start-radius: 4px; }
+#topbar-launch:hover:enabled,
+#launch-more:hover:enabled {
+  filter: none;
+  background: color-mix(in srgb, var(--accent), var(--fg) 16%);
+}
+#topbar-launch:disabled,
+#launch-more:disabled { background: var(--surface); color: var(--fg-muted); }
+#topbar-launch.is-running,
+#topbar-launch.is-running:hover:enabled {
+  background: var(--fg);
+  color: var(--bg);
+  box-shadow: none;
+}
+#launch-menu {
+  inset-inline-end: var(--inset);
+  bottom: calc(var(--dock) - 4px);
+}
+
+/* ------------------------------------------------------------------ home */
+/* The page fills the window and the dock becomes the foot of the scene. */
+.app-frame[data-screen='Play'] > .canvas { grid-row: 1 / -1; }
+.app-frame[data-screen='Play'] > .actionbar {
+  height: 148px;
+  padding-bottom: 22px;
+  border-color: transparent;
+  background: none;
+  pointer-events: none;
+}
+.app-frame[data-screen='Play'] > .actionbar > * { pointer-events: auto; }
+.app-frame[data-screen='Play'] #rail-status-text {
+  font: 800 clamp(30px, 4vw, 46px)/1.12 var(--display);
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+}
+.app-frame[data-screen='Play'] #rail-status-detail { font-size: 15.5px; }
+.app-frame[data-screen='Play'] #topbar-launch,
+.app-frame[data-screen='Play'] #launch-more { height: 68px; }
+.app-frame[data-screen='Play'] #topbar-launch { min-width: 230px; font-size: 26px; }
+.app-frame[data-screen='Play'] #topbar-launch svg { width: 24px; height: 24px; }
+.app-frame[data-screen='Play'] #launch-more { width: 50px; }
+.app-frame[data-screen='Play'] #launch-menu { bottom: 126px; }
+
+/* While shaders are prepared, the V fills up and the progress runs across the whole scene. */
+.app-frame[data-screen='Play'] .shader-progress {
+  position: absolute;
+  inset: -6px var(--gutter) auto;
+  max-width: none;
+}
+.app-frame[data-screen='Play'] > .actionbar:has(#shader-progress:not([hidden])) #rail-status-text { font-size: clamp(20px, 2.7vw, 34px); white-space: normal; }
+.app-frame[data-screen='Play'] #shader-drawer:not(:has(#shader-compile-limit:not([hidden]))),
+.app-frame[data-screen='Play'] #shader-drawer .shader-counters { display: none; }
+#play-after-label { flex: none; }
+
+/* --------------------------------------------------------- small windows */
+@media (max-width: 1040px), (max-height: 600px) {
+  :root { --rail: 64px; }
+  .app-frame > .rail { padding-inline: 10px; }
+  .brand { justify-content: center; padding: 0; }
+  .brand-text, .nv-label, .rail-update-label { display: none; }
+  .nv { justify-content: center; padding: 0; }
+  .nv .badge { position: absolute; inset: 0 0 auto auto; min-width: 0; padding: 2px 4px; }
+  .rail-update-btn { justify-items: center; padding: 8px 0; font-size: 11.5px; }
+}
+@media (max-width: 760px) {
+  .app-frame[data-screen='Play'] #topbar-launch { min-width: 0; font-size: 20px; }
+  .app-frame[data-screen='Play'] #rail-status-text { font-size: 22px; }
+}
+@media (max-height: 600px) {
+  .app-frame > .rail { padding-bottom: 4px; }
+  .brand { height: 54px; }
+  .nv { height: 32px; }
+  .nv-group { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slab, .nv { transition: none; }
+}
+
+/* ---------------------------------------------------------------- pages */
+/* A chosen option is white everywhere, so violet always means "this does something". */
+.seg-btn[aria-checked='true'],
+.filter-pill[aria-pressed='true'],
+.filter-pill[aria-checked='true'],
+.filter-pill.active {
+  background: var(--fg);
+  color: var(--bg);
+}
+.section-title,
+.adv-section-title {
+  color: var(--fg);
+  font: 700 16px/1.3 var(--display);
+  font-stretch: 112%;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.auto-goal[aria-checked='true'] {
+  border-color: var(--fg);
+  background: var(--surface-hover);
+}
+.auto-page { max-width: 980px; }
+.auto-start h1 {
+  margin: 0;
+  color: var(--fg);
+  font: 800 clamp(26px, 3.4vw, 38px)/1.12 var(--display);
+  font-stretch: 122%;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.auto-start { gap: 20px; padding-top: 28px; font-size: 16px; }
+.auto-start .btn { height: 46px; padding-inline: 22px; font-size: 16px; }
+.mon-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mon-tile:first-child { grid-column: span 2; }
+.mon-tile .mon-value { font-family: var(--display); font-stretch: 112%; }
+@media (max-width: 900px) { .mon-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shader-counter dt {
+  font: 500 13px/1.3 var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}

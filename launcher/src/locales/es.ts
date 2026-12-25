@@ -2255,4 +2255,5 @@ export default {
   "The controller could not be read. Change buttons in the game menu instead.": "No se pudo leer el mando. Cambia los botones en el menú del juego.",
   "Aircraft bumper yaw (Controls) puts yaw on L1/R1, fire on Cross and the weapon wheel on Square.": "Guiñada con botones superiores (Controles) pone la guiñada en L1/R1, el disparo en Cruz y la rueda de armas en Cuadrado.",
   "Controller's own": "Color del mando",
+  "Home page": "Inicio",
 } satisfies Record<string, string>
