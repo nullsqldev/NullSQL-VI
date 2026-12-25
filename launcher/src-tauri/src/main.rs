@@ -227,12 +227,12 @@ async fn monitor_sample() -> Reply<monitor::Sample> {
     async_runtime::spawn_blocking(monitor::sample).await.map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn check_path(key: String, path: PathBuf) -> Reply<()> {
     reply(platform::check_path(&key, &path))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn is_bundled_shader_dir(larp_exe: PathBuf, path: PathBuf) -> bool {
     pcsetup::shaders::is_bundled_shader_dir(&larp_exe, &path)
 }
@@ -445,13 +445,13 @@ fn export_profile(state: State<'_, Launcher>, config: Config, path: PathBuf) -> 
     reply(profiles::export(config, &path))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn load_settings(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<Values> {
     let _lock = state.settings_io.lock().unwrap();
     reply(config::data_dir(&data_dir).and_then(|dir| settings::load(&dir)))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn load_vram_observed(data_dir: PathBuf) -> Option<settings::VramObserved> {
     if !data_dir.is_absolute() { return None; }
     settings::load_vram_observed(&data_dir)
@@ -471,7 +471,7 @@ fn save_settings(state: State<'_, Launcher>, data_dir: PathBuf, changes: Values)
     }))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn load_bindings(
     state: State<'_, Launcher>,
     bindings_path: PathBuf,
@@ -923,7 +923,7 @@ fn open_link(name: String) -> Reply<()> {
     })())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_mods(state: State<'_, Launcher>, config: Config) -> mods::ModList {
     mods::updates::list_with_sources(&state.base, &config)
 }
@@ -938,7 +938,7 @@ fn change_mod<T>(state: &Launcher, change: impl FnOnce() -> Result<T>) -> Reply<
     reply(change())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_mod_profiles(state: State<'_, Launcher>) -> Reply<mods::profiles::Summary> {
     reply(mods::profiles::summary(&state.base))
 }
@@ -999,7 +999,7 @@ fn open_logs(state: State<'_, Launcher>) -> Reply<()> {
     reply(open_directory(&logs))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn list_screenshots(app: AppHandle, config: Config) -> Reply<gallery::Gallery> {
     reply((|| {
         let folder = gallery::folder(&config)?;
@@ -1267,7 +1267,7 @@ fn portable_mode_accepts_a_marker_or_an_existing_configuration() {
     assert!(portable_directory(dir));
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn benchmark_history(state: State<'_, Launcher>, cache_dir: PathBuf) -> benchmark::Overview {
     benchmark::overview(&state.base, &state.benchmark, &cache_dir)
 }

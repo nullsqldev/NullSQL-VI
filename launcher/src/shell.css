@@ -8,7 +8,6 @@
  *   - filled controls with no outlines, one corner radius (--r) for all of them;
  *   - big page title, label then control on hairline-separated rows;
  *   - the main action (Play / Stop) always at the end of the footer;
- *   - the italic wordmark is the only slanted thing.
  * Sizes are for a 1040x700 window; main.ts zooms the whole page with the window.
  * ============================================================================ */
 
@@ -18,15 +17,6 @@
   font-weight: 100 900;
   font-stretch: 62% 125%;
   font-style: normal;
-  font-display: block;
-}
-
-@font-face {
-  font-family: Archivo;
-  src: url(./fonts/archivo-italic-latin.woff2) format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-style: italic;
   font-display: block;
 }
 
@@ -212,7 +202,6 @@ select:disabled {
 
 .wordmark-name {
   font-family: var(--font-display);
-  font-style: italic;
   font-weight: 900;
   font-stretch: 118%;
   font-size: 30px;

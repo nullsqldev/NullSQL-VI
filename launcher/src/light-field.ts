@@ -6,8 +6,8 @@ const PITCH = 7
 const BAR = 3
 const REVEAL_MS = 1100
 
-interface Run { top: number; bottom: number; letter: boolean }
-interface Column { x: number; runs: Run[]; foot: number }
+interface Run { top: number; bottom: number; letter: boolean; shade?: CanvasGradient }
+interface Column { x: number; runs: Run[]; foot: number; beam?: CanvasGradient }
 
 /** Where the light has risen to, from 0 (dark) to 1 (lit). Full when nothing is being prepared. */
 let level = 1
@@ -94,7 +94,7 @@ export function mountLightField(canvas: HTMLCanvasElement | null): void {
     if (Math.abs(target - near) < 0.01) near = target
     context.clearRect(0, 0, width, height)
     const middle = width / 2
-    for (const { x, runs, foot } of columns) {
+    for (const { x, runs, foot, beam } of columns) {
       // Columns open from the centre outwards.
       const delay = Math.abs(x - middle) / width
       const open = 1 - (1 - Math.min(1, Math.max(0, (progress - delay * 0.8) / 0.6))) ** 3
@@ -116,19 +116,12 @@ export function mountLightField(canvas: HTMLCanvasElement | null): void {
         context.fillStyle = accent
         context.globalAlpha = 0.28
         context.fillRect(x - 1, from, BAR, cut - from)
-        const shade = context.createLinearGradient(0, run.top, 0, run.bottom)
-        shade.addColorStop(0, light)
-        shade.addColorStop(0.55, accent)
-        shade.addColorStop(1, accent)
-        context.fillStyle = shade
+        context.fillStyle = run.shade!
         context.globalAlpha = 0.92
         context.fillRect(x - 1 - glow, cut, BAR + glow * 2, to - cut)
       }
-      if (foot && level > 0) {
+      if (beam && level > 0) {
         // Each lit column casts its light to the bottom of the screen.
-        const beam = context.createLinearGradient(0, foot, 0, height)
-        beam.addColorStop(0, accent)
-        beam.addColorStop(1, 'transparent')
         context.fillStyle = beam
         context.globalAlpha = (0.5 + glow * 0.4) * open
         context.fillRect(x, foot + 6, 1, (height - foot) * open)
@@ -137,6 +130,22 @@ export function mountLightField(canvas: HTMLCanvasElement | null): void {
     context.globalAlpha = 1
     if (progress < 1 || near !== target) ask()
     else if (!target) pointer = undefined
+  }
+  /** Gradients stay the same until the size changes, so they are made once and not on every frame. */
+  const shadeColumns = () => {
+    for (const column of columns) {
+      for (const run of column.runs) {
+        if (!run.letter) continue
+        run.shade = context.createLinearGradient(0, run.top, 0, run.bottom)
+        run.shade.addColorStop(0, light)
+        run.shade.addColorStop(0.55, accent)
+        run.shade.addColorStop(1, accent)
+      }
+      if (!column.foot) continue
+      column.beam = context.createLinearGradient(0, column.foot, 0, height)
+      column.beam.addColorStop(0, accent)
+      column.beam.addColorStop(1, 'transparent')
+    }
   }
   const ask = () => { frame ||= requestAnimationFrame(paint) }
   repaint = ask
@@ -151,6 +160,7 @@ export function mountLightField(canvas: HTMLCanvasElement | null): void {
     canvas.height = Math.round(height * ratio)
     context.setTransform(ratio, 0, 0, ratio, 0, 0)
     columns = build(width, height)
+    shadeColumns()
     paint(performance.now())
   })
   observer.observe(canvas)

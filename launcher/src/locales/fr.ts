@@ -2288,7 +2288,7 @@ export default {
   "Preparing shaders first reduces stutter in new areas.": "Préparer d'abord les shaders réduit les saccades dans les nouvelles zones.",
   "1 save slot": "1 emplacement de sauvegarde",
   "{0} save slots": "{0} emplacements de sauvegarde",
-  "{0} of {1} mods are on": "{0} mods activés sur {1}",
+  "{0} of {1} mods are on": "Mods activés : {0} sur {1}",
   "Mods are off": "Les mods sont désactivés",
   "Add a mod": "Ajouter un mod",
   "Open mods folder": "Ouvrir le dossier des mods",

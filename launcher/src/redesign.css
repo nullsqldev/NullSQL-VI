@@ -256,7 +256,8 @@
 .switch-track {
   width: 46px;
   height: 26px;
-  background: var(--border-strong);
+  /* Off is neutral: only a switch that is on carries the accent. */
+  background: color-mix(in srgb, var(--fg) 24%, var(--bg));
   box-shadow: none;
 }
 .switch-track::after {

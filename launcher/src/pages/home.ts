@@ -1,10 +1,11 @@
 import './home.css'
-import { convertFileSrc, invoke } from '@tauri-apps/api/core'
+import { invoke } from '@tauri-apps/api/core'
 import { getLanguage, t } from '../i18n'
 import { mountLightField, setLightLevel } from '../light-field'
 import { el, tx } from '../render'
 import { compareSessions, readSessions } from '../sessions'
 import { state } from '../state'
+import { mountThumbs, thumbAttributes } from '../thumbs'
 import type { Tab } from '../types'
 import { esc } from '../ui'
 import { currentFit } from '../vram-fit'
@@ -46,7 +47,7 @@ function renderReadouts(): string {
 function renderShots(): string {
   if (!shots.length) return ''
   return shots.map(shot => `<button type="button" class="home-shot" data-tab="Gallery" aria-label="${tx('Gallery')}">
-    <img src="${esc(convertFileSrc(shot.path))}" alt="" decoding="async">
+    <img ${thumbAttributes(shot)} alt="" decoding="async">
   </button>`).join('')
 }
 
@@ -71,7 +72,12 @@ async function refresh(): Promise<void> {
   shots = list?.shots.slice(0, SHOTS) ?? []
   drawReadouts()
   const strip = el('home-shots')
-  if (strip) strip.innerHTML = renderShots()
+  if (!strip) return
+  const html = renderShots()
+  if (strip.dataset.html === html) return
+  strip.dataset.html = html
+  strip.innerHTML = html
+  mountThumbs(strip)
 }
 
 function renderHome(): string {
@@ -98,6 +104,7 @@ export const playPage: Page = {
   mounted() {
     if (state.firstRunPending) return
     mountLightField(el<HTMLCanvasElement>('home-field'))
+    mountThumbs(el('home-shots'))
     void refresh()
   },
   update,

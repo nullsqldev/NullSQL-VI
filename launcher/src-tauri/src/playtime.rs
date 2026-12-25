@@ -66,7 +66,7 @@ fn load(path: &Path, recover: bool) -> Result<Option<Record>> {
     Ok(Some(Record::empty()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub(crate) fn playtime_seconds(state: State<'_, Launcher>) -> Option<u64> {
     load(&state.base.join(FILE), false).ok().flatten().map(|r| r.total_seconds)
 }

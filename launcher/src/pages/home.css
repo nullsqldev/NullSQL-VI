@@ -1,4 +1,4 @@
-/* Home: the V in light, three figures, the latest screenshots. The dock below carries the state and Play. */
+/* Home: the N in light, three figures, the latest screenshots. The dock below carries the state and Play. */
 #canvas[data-screen='Play'] .canvas-inner:has(.home) {
   display: flex;
   flex-direction: column;

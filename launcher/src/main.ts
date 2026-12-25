@@ -524,7 +524,9 @@ function wireEvents(): void {
   })
 
   window.setInterval(() => {
-    if (!document.hidden && (state.tab === 'Settings' || state.tab === 'Play')) {
+    // Without focus only the in-game menu can change them. Anything else is read again on focus.
+    const playing = state.process?.active && state.process.kind === 'play'
+    if (!document.hidden && (document.hasFocus() || playing) && (state.tab === 'Settings' || state.tab === 'Play')) {
       void refreshSettings()
     }
   }, 2500)
