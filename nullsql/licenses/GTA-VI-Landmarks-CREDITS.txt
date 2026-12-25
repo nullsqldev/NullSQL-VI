@@ -1,0 +1,11 @@
+GTA VI Landmarks Data
+by gtadb.org and contributors
+https://map.gtadb.org
+
+Licensed under the Creative Commons Attribution 4.0 International license
+(CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Used for the places of the Teleport page of the NullSQL menu.
+Changes: a small selection of places, renamed in French; only their position
+on the map is used. Two positions come from the VISE examples instead
+(see VISE-LICENSE.txt).
