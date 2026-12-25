@@ -1,7 +1,7 @@
-/** The NullSQL signature: the V of the logo drawn by columns of light on the home screen.
+/** The NullSQL signature: the N of the logo drawn by columns of light on the home screen.
  * It draws itself once, answers the pointer, and fills up while shaders are prepared. */
-const PLATE = 'M588 630Q588 545 673 545H863Q948 545 948 630V823Q948 908 863 908H673Q588 908 588 823Z'
-const LETTER = 'M622 644Q615 621 636 621H690Q708 621 715 640L766 780L825 655Q852 585 916 612Q929 619 922 632Q858 618 835 671Q882 637 907 666Q868 655 814 716Q865 681 893 696Q853 696 798 766Q830 734 875 732L818 841Q807 861 790 861H749Q721 861 708 831Z'
+import { LOGO_LETTER, LOGO_PLATE } from './logo'
+
 const PITCH = 7
 const BAR = 3
 const REVEAL_MS = 1100
@@ -47,8 +47,8 @@ function build(width: number, height: number): Column[] {
   const size = Math.min(height * 0.72, width * 0.84)
   const left = (width - size) / 2
   const top = height * 0.09
-  const plate = maskOf(PLATE, width, height, size, left, top)
-  const letter = maskOf(LETTER, width, height, size, left, top)
+  const plate = maskOf(LOGO_PLATE, width, height, size, left, top)
+  const letter = maskOf(LOGO_LETTER, width, height, size, left, top)
   if (!plate || !letter) return []
   const columns: Column[] = []
   for (let x = Math.round(left % PITCH); x < width; x += PITCH) {

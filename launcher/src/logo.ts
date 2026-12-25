@@ -1,0 +1,3 @@
+/** The NullSQL mark, drawn in a 360 by 363 box that starts at 588, 545. controls.ts, index.html and public/brand hold static copies. */
+export const LOGO_PLATE = 'M588 630Q588 545 673 545H863Q948 545 948 630V823Q948 908 863 908H673Q588 908 588 823Z'
+export const LOGO_LETTER = 'M642 832V682A62 62 0 0 1 757.7 651.1L828.5 774.0A4 4 0 0 0 836 772V622H894V772A62 62 0 0 1 778.3 802.9L707.5 680.0A4 4 0 0 0 700 682V832Z'

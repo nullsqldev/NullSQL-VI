@@ -1,3 +1,4 @@
+import { LOGO_LETTER } from '../../logo'
 import type { ConfigFit } from '../../budget'
 import { customPreset, graphicsPresets, matchesPreset } from '../../graphics-presets'
 import { t } from '../../i18n'
@@ -52,7 +53,7 @@ export function showPreset(id?: string): void {
 }
 
 // The logo, coarser or finer like the picture each preset gives.
-const letter = 'M622 644Q615 621 636 621H690Q708 621 715 640L766 780L825 655Q852 585 916 612Q929 619 922 632Q858 618 835 671Q882 637 907 666Q868 655 814 716Q865 681 893 696Q853 696 798 766Q830 734 875 732L818 841Q807 861 790 861H749Q721 861 708 831Z'
+const letter = LOGO_LETTER
 
 function drawArt(): void {
   const path = new Path2D(letter)

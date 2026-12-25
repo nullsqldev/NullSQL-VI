@@ -1,3 +1,4 @@
+import { LOGO_LETTER, LOGO_PLATE } from '../../logo'
 import type { BenchmarkRun, BenchmarkSummary } from '../../api/benchmark'
 import virageIcon from '../../assets/virage-icon.png'
 
@@ -105,8 +106,8 @@ export async function renderReport(
   ctx.translate(MARGIN, 36)
   ctx.scale(mark / 363, mark / 363)
   ctx.translate(-588, -545)
-  const square = new Path2D('M588 630Q588 545 673 545H863Q948 545 948 630V823Q948 908 863 908H673Q588 908 588 823Z')
-  square.addPath(new Path2D('M622 644Q615 621 636 621H690Q708 621 715 640L766 780L825 655Q852 585 916 612Q929 619 922 632Q858 618 835 671Q882 637 907 666Q868 655 814 716Q865 681 893 696Q853 696 798 766Q830 734 875 732L818 841Q807 861 790 861H749Q721 861 708 831Z'))
+  const square = new Path2D(LOGO_PLATE)
+  square.addPath(new Path2D(LOGO_LETTER))
   ctx.fillStyle = theme.accent
   ctx.fill(square, 'evenodd')
   ctx.restore()
