@@ -2708,7 +2708,6 @@ export default {
   "VI logo": "Logo VI",
   "Cover art": "Jaquette",
   "Mono VI": "VI mono",
-  "None": "Aucun",
   "Time played": "Temps de jeu",
   "Show how long you have been playing.": "Affiche depuis combien de temps tu joues.",
   "Show the launcher too": "Afficher aussi le launcher",
