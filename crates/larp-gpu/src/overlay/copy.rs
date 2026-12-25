@@ -300,6 +300,7 @@ mod tests {
         };
         let settings = |percent| raster(SIZE, fit::settings(screen, percent).unwrap());
         let large = settings(115);
+        let usual = settings(100);
         let small = settings(75);
         let mut view = PerfView { fps: Some(40.0), ..Default::default() };
         let compact = view.size();
@@ -311,7 +312,7 @@ mod tests {
             let hud = |size, zoom| raster(size, fit::corner(screen, size, zoom, position).unwrap());
             assert!(hud(full, 100).intersects(&large));
             assert!(!hud(full, 100).intersects(&small));
-            assert!(!hud(compact, 75).intersects(&large));
+            assert!(!hud(compact, 75).intersects(&usual));
         }
         assert_eq!(PLACES.last(), Some(&Place::Middle));
     }

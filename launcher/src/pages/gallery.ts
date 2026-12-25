@@ -6,6 +6,7 @@ import { formatBytes, tx } from '../render'
 import { state } from '../state'
 import { esc } from '../ui'
 import { icons } from '../controls'
+import { mountThumbs, pruneThumbs, thumbAttributes } from '../thumbs'
 import { type Page, views } from '../views'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 
@@ -49,6 +50,7 @@ async function refresh(): Promise<void> {
     const list = await invoke<GalleryList>('list_screenshots', { config: state.config })
     if (id !== request) return
     shots = list.shots
+    void pruneThumbs(shots)
     const names = new Set(shots.map(shot => shot.name))
     selected = new Set([...selected].filter(name => names.has(name)))
     if (viewing !== undefined && viewing >= shots.length) viewing = shots.length ? shots.length - 1 : undefined
@@ -117,7 +119,7 @@ function renderGallery(): string {
       : `data-action="gallery-view-${index}" aria-label="${esc(t('Screenshot from {0}', when(shot.takenMs)))}"`
     return `<div class="gallery-tile${ticked ? ' is-selected' : ''}">
       <button type="button" class="gallery-shot" ${open}>
-        <img src="${esc(convertFileSrc(shot.path))}" alt="" loading="lazy" decoding="async">
+        <img ${thumbAttributes(shot)} alt="" decoding="async">
         <span>${esc(when(shot.takenMs))}</span>
       </button>
       ${selecting
@@ -241,4 +243,4 @@ document.addEventListener('keydown', event => {
   event.preventDefault()
 })
 
-export const galleryPage: Page = { render: renderGallery }
+export const galleryPage: Page = { render: renderGallery, mounted: () => mountThumbs(document.querySelector('.gallery-grid')) }

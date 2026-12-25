@@ -15,6 +15,7 @@ FACES = [
     ("SemiBold", 600, 100),
     ("Bold", 700, 100),
     ("Heading", 800, 108),
+    ("Wide", 800, 122),
     ("ItalicBold", 800, 112),
     ("ItalicBlack", 900, 118),
 ]

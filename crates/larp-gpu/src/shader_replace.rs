@@ -185,6 +185,7 @@ const PROMOTIONS: &[(&str, [&str; 4])] = &[
     promotion_contract!("2dc364df5d3278b8.compute"),
     promotion_contract!("34fb51b8a0312e82.compute"),
     promotion_contract!("940c2635dc1312f4.compute"),
+    promotion_contract!("cf7a9d328289d2a8.compute"),
     promotion_contract!("f0c91b4d2578f5bf.compute"),
 ];
 
@@ -371,6 +372,33 @@ fn packaged_road(key: ReplacementKey, bytes: &[u8]) -> bool {
     ROADS.iter().any(|(road, digest)| *road == key && bytes.get(4..20) == Some(digest))
 }
 
+/// The Coroq contributors' versions of five programs (GPL-3.0-or-later, Coroq
+/// v1.5.1), by the digest in their container. As in Coroq they run on NVIDIA
+/// only: another card runs the title's own. A file of the player's own has
+/// another digest and is always used. `shipped_replacements` in
+/// `tests/v072_cache_compat.rs` fails when a built file has another digest.
+const NVIDIA_ONLY: &[(ReplacementKey, [u8; 16])] = &[
+    ((ReplacementHash(0x2dc3_64df_5d32_78b8), "compute"), [
+        0xd4, 0x65, 0x8d, 0x19, 0x07, 0x6d, 0xc8, 0x9c, 0x1f, 0xcc, 0x6f, 0x5e, 0x49, 0x34, 0x13, 0x94,
+    ]),
+    ((ReplacementHash(0x34fb_51b8_a031_2e82), "compute"), [
+        0xdf, 0x2b, 0xe3, 0xe9, 0xfb, 0xd2, 0xf8, 0x4b, 0x88, 0x03, 0x30, 0xd8, 0x85, 0x87, 0x8d, 0x52,
+    ]),
+    ((ReplacementHash(0x940c_2635_dc13_12f4), "compute"), [
+        0xef, 0x9e, 0x41, 0x3b, 0x94, 0x9e, 0x3e, 0x5f, 0x1a, 0xd1, 0x37, 0x3a, 0x4e, 0xf0, 0x67, 0xab,
+    ]),
+    ((ReplacementHash(0xcf7a_9d32_8289_d2a8), "compute"), [
+        0x20, 0xd1, 0x4a, 0x20, 0x67, 0x3c, 0x5f, 0xd3, 0xde, 0xaf, 0x6c, 0x8d, 0xbd, 0xcd, 0x6f, 0xed,
+    ]),
+    ((ReplacementHash(0xf0c9_1b4d_2578_f5bf), "compute"), [
+        0x18, 0x99, 0x94, 0x39, 0x23, 0x93, 0xb0, 0xe2, 0x10, 0xc7, 0xd8, 0xb6, 0x63, 0x90, 0xd4, 0xcc,
+    ]),
+];
+
+fn packaged_nvidia_only(key: ReplacementKey, bytes: &[u8]) -> bool {
+    NVIDIA_ONLY.iter().any(|(program, digest)| *program == key && bytes.get(4..20) == Some(digest))
+}
+
 /// The slots are 0 and 1 in an offline translation told no layout: it keeps the
 /// translation. A lookup never asks the card (`larp translate` has none open).
 /// The game settles the slots before its first (`Shader::translated_slow`).
@@ -533,6 +561,9 @@ impl Replacements {
             larp_shader::emit::view_heap_limit(),
             larp_shader::emit::heap_view_slot(),
         ) {
+            return None;
+        }
+        if packaged_nvidia_only(key, &base.bytes) && !larp_shader::emit::host_nvidia() {
             return None;
         }
         if packaged_road(key, &base.bytes) && !road_supported(
@@ -1848,6 +1879,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn packaged_nvidia_programs_are_known_by_their_digest() {
+        for (key, digest) in super::NVIDIA_ONLY {
+            let mut file = test_file(0);
+            file.bytes = vec![7; 32];
+            assert!(!super::packaged_nvidia_only(*key, &file.bytes));
+            file.bytes[4..20].copy_from_slice(digest);
+            assert!(super::packaged_nvidia_only(*key, &file.bytes));
+            let folder = Replacements {
+                files: std::collections::HashMap::from([(*key, file)]), shadow_od: OnceLock::new(),
+            };
+            assert_eq!(folder.active(*key, false).is_some(), larp_shader::emit::host_nvidia());
+        }
+    }
+
     /// The selection and the warm manifest agree in each configuration, and a
     /// file of the player's own is always used. The layout and the sampler
     /// options are the process's: each case in a child of its own.
@@ -2454,9 +2500,9 @@ mod tests {
             larp_shader::emit::promote_bindings_enabled()
         );
 
-        // Validate all 16 sidecar files for the 4 promoted replacements in `shaders/replace/`.
+        // Validate all 20 sidecar files for the 5 promoted replacements in `shaders/replace/`.
         let replace_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shaders/replace");
-        for hash in ["2dc364df5d3278b8", "34fb51b8a0312e82", "940c2635dc1312f4", "f0c91b4d2578f5bf"] {
+        for hash in ["2dc364df5d3278b8", "34fb51b8a0312e82", "940c2635dc1312f4", "cf7a9d328289d2a8", "f0c91b4d2578f5bf"] {
             let cbvs = super::read_cbvs(&replace_dir.join(format!("{hash}.compute.cbvs")))
                 .unwrap_or_else(|e| panic!("{hash}.cbvs: {e}"));
             let (_, srvs) = super::read_srvs(&replace_dir.join(format!("{hash}.compute.srvs")))

@@ -108,7 +108,7 @@ async function tick(): Promise<void> {
   const gaming = playing()
   if (gaming && !wasPlaying) peaks = {}
   wasPlaying = gaming
-  const visible = state.tab === 'Monitor'
+  const visible = state.tab === 'Monitor' && !document.hidden
   // Every second on this page; every third second in the background while the game runs (peaks).
   ticks++
   if (busy || (!visible && !(gaming && ticks % 3 === 0))) return

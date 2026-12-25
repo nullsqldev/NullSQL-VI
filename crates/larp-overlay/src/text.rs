@@ -19,7 +19,9 @@ pub enum Face {
     Bold,
     /// 800, 108%: headings.
     Heading,
-    /// Italic 800, 112%: tabs and units.
+    /// 800, 122%: the menu's titles and its frame rate.
+    Wide,
+    /// Italic 800, 112%: units.
     ItalicBold,
     /// Italic 900, 118%: the mark and the large figures.
     ItalicBlack,
@@ -44,12 +46,13 @@ const CAP_HEIGHT: f32 = 686.0;
 
 impl Face {
     fn font(self) -> &'static FontRef<'static> {
-        static FONTS: LazyLock<[FontRef<'static>; 6]> = LazyLock::new(|| {
-            let files: [&[u8]; 6] = [
+        static FONTS: LazyLock<[FontRef<'static>; 7]> = LazyLock::new(|| {
+            let files: [&[u8]; 7] = [
                 include_bytes!("../assets/Regular.ttf"),
                 include_bytes!("../assets/SemiBold.ttf"),
                 include_bytes!("../assets/Bold.ttf"),
                 include_bytes!("../assets/Heading.ttf"),
+                include_bytes!("../assets/Wide.ttf"),
                 include_bytes!("../assets/ItalicBold.ttf"),
                 include_bytes!("../assets/ItalicBlack.ttf"),
             ];
@@ -323,7 +326,7 @@ mod tests {
     use crate::Size;
     use Face::*;
 
-    const FACES: [Face; 6] = [Regular, SemiBold, Bold, Heading, ItalicBold, ItalicBlack];
+    const FACES: [Face; 7] = [Regular, SemiBold, Bold, Heading, Wide, ItalicBold, ItalicBlack];
     const BODY: TextStyle = TextStyle::new(Regular, 14.5);
     const WHITE: Rgb = Rgb([255; 3]);
 

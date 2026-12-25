@@ -1,12 +1,10 @@
-/* Shared shell. Every colour follows the theme tokens, so Palette Studio still applies.
- * Slanted slabs mark where you are, the chosen quality and the Play button. Nothing else slants. */
+/* Shared page styles. Every colour follows the theme tokens, so Palette Studio still applies.
+ * The frame around the pages (rail, header, dock) lives in frame.css. White marks a choice, violet marks action. */
 :root {
   --tx: var(--fg);
   --mu: var(--fg-muted);
   --ac: var(--accent);
-  --sk: -12deg;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --slab: linear-gradient(180deg, color-mix(in srgb, var(--accent), white 24%), var(--accent) 60%);
   --panel: var(--bg-elevated);
   --page: var(--bg);
   --outline: inset 0 0 0 1px var(--border);
@@ -34,7 +32,7 @@
   background: none;
   z-index: 4;
 }
-:where(.top, .tabs, .picker, .looks, .fit-meter, .key-hints, #breadcrumb) button:where(:not(.btn, .seg-btn, .theme-chip)) {
+:where(.tabs, .picker, .looks, .fit-meter, .key-hints, #breadcrumb) button:where(:not(.btn, .seg-btn, .theme-chip)) {
   border: 0;
   background: none;
   cursor: pointer;
@@ -47,196 +45,11 @@
   outline-offset: 2px;
 }
 
-/* ---------------------------------------------------------------- header */
-.top,
-.tabs {
-  flex: none;
-  padding-inline: var(--gutter);
-}
-.top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 78px;
-  padding-top: 22px;
-}
-.top .grow {
-  flex: 1;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-  margin-inline-end: 10px;
-  direction: ltr;
-}
-.brand .brand-mark {
-  display: block;
-  width: 30px;
-  height: 30px;
-  aspect-ratio: 360 / 363;
-  flex-shrink: 0;
-  pointer-events: none;
-  user-select: none;
-}
-.brand b {
-  font:
-    italic 900 25px/1 Archivo,
-    system-ui;
-  font-stretch: 118%;
-  letter-spacing: -0.01em;
-  color: var(--fg);
-}
-.nav {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-}
-.top .nav {
-  min-width: 0;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* Reserve room for the skewed selection and the System badge. */
-  padding: 5px;
-  height: 48px;
-}
-.slab {
-  position: absolute;
-  inset-block: 5px;
-  left: 0;
-  width: calc(var(--w, 0px) - 6px);
-  transform: translateX(calc(var(--x, 0px) + 3px)) skewX(var(--sk));
-  border-radius: 5px;
-  background: var(--slab);
-  transition:
-    transform 0.3s var(--ease),
-    width 0.3s var(--ease);
-  pointer-events: none;
-}
-.slab:not(.placed),
-.ul:not(.placed) {
-  transition: none;
-}
-.nv {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: flex;
-  align-items: center;
-  padding: 0 15px;
-  font:
-    italic 800 18px/1 Archivo,
-    var(--font-sans);
-  font-stretch: 112%;
-  text-transform: uppercase;
-  color: var(--fg-muted);
-  transition: color 0.15s;
-}
-.nv:hover {
-  color: var(--fg);
-}
-.nv[aria-selected='true'] {
-  color: var(--accent-fg);
-}
-.badge {
-  position: absolute;
-  inset: -4px -2px auto auto;
-  min-width: 17px;
-  padding: 3px 5px;
-  background: var(--warn);
-  color: var(--bg);
-  font: 700 11px/1 var(--font-sans);
-  border-radius: 20px;
-}
-
-/* Community and support keep the look players already know. */
-.top .rail-links {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-}
-.top .rail-link {
-  flex: none;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 10px;
-  gap: 6px;
-  transform: skewX(var(--sk));
-  border-radius: 4px;
-  box-shadow:
-    inset 0 1px 0 #fff4,
-    0 6px 15px -7px #0009;
-}
-.top .rail-link > * {
-  transform: skewX(12deg);
-}
-.top .rail-link-text {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip: auto;
-  clip-path: none;
-  display: flex;
-  gap: 1px;
-  white-space: nowrap;
-}
-.top .rail-link-text strong {
-  text-transform: uppercase;
-  font: italic 800 12px/1.1 var(--font-sans);
-}
-.top .rail-link.website strong {
-  text-transform: none;
-}
-.top .rail-link-text small {
-  font: 600 11px/1.1 var(--font-sans);
-}
-.top .rail-link:hover {
-  transform: skewX(var(--sk)) translateY(-1px);
-}
-@media (max-width: 1240px) {
-  .top .rail-link-text small {
-    display: none;
-  }
-}
-.top.compact-links .nv {
-  font-size: 16px;
-  padding-inline: 10px;
-}
-.top.compact-links .brand {
-  gap: 7px;
-}
-.top.compact-links .brand b {
-  font-size: 22px;
-}
-.top.compact-links .rail-link {
-  padding-inline: 7px;
-  gap: 4px;
-}
-.top.compact-links .rail-link-text strong {
-  font-size: 11px;
-}
-.top.compact-links .rail-link-text small,
-.top.support-icons .rail-link:not(.website) .rail-link-text,
-.top.icon-links .rail-link-text {
-  display: none;
-}
-.top.support-icons .rail-link:not(.website),
-.top.icon-links .rail-link {
-  width: 36px;
-  justify-content: center;
-}
-
 /* ------------------------------------------------------------------ tabs */
 .tabs {
   position: relative;
+  flex: none;
+  padding-inline: var(--gutter);
   display: flex;
   align-items: stretch;
   gap: 8px;
@@ -443,7 +256,8 @@
 .switch-track {
   width: 46px;
   height: 26px;
-  background: var(--border-strong);
+  /* Off is neutral: only a switch that is on carries the accent. */
+  background: color-mix(in srgb, var(--fg) 24%, var(--bg));
   box-shadow: none;
 }
 .switch-track::after {
@@ -599,10 +413,15 @@
 .verdict h1,
 .page-head h1 {
   margin: 0;
-  font: 800 24px/30px var(--font-sans);
+  font: 750 19px/26px var(--font-sans);
   font-stretch: 112%;
   letter-spacing: -0.015em;
   text-wrap: balance;
+}
+.preset-label {
+  margin: 0 6px 8px;
+  color: var(--fg-muted);
+  font: 700 14px/1.4 var(--font-sans);
 }
 .looks {
   display: flex;
@@ -620,7 +439,6 @@
   overflow: hidden;
   padding-inline: 20px 8px;
   border-radius: 9px;
-  transform: skewX(var(--sk));
   background: var(--surface);
   color: var(--fg);
   transition: background-color 0.15s;
@@ -630,15 +448,14 @@
 }
 .looks .look[aria-checked='true'],
 .looks button.look[aria-checked='true']:hover:enabled {
-  background: var(--slab);
-  color: var(--accent-fg);
+  background: var(--fg);
+  color: var(--bg);
 }
 .look span {
   display: block;
   position: relative;
-  transform: skewX(12deg);
   font:
-    italic 900 20px/1.2 Archivo,
+    750 17px/1.2 Archivo,
     var(--font-sans);
   font-stretch: 118%;
   letter-spacing: -0.01em;
@@ -651,11 +468,11 @@
   top: -18px;
   width: 88px;
   height: 88px;
-  transform: skewX(12deg);
   pointer-events: none;
 }
 .looks .look.custom {
   display: flex;
+  justify-content: center;
   align-items: center;
   flex: 0 1 auto;
   min-width: 146px;
@@ -666,9 +483,26 @@
 .looks .look.custom:not([aria-checked='true']) {
   box-shadow: inset 0 0 0 1.5px var(--border-strong);
 }
+.looks .look.custom:enabled {
+  color: var(--fg);
+}
+.looks .look:disabled {
+  cursor: default;
+}
 .looks .look.custom[aria-checked='true'] {
-  background: var(--slab);
-  color: var(--accent-fg);
+  opacity: 1;
+  background: var(--fg);
+  color: var(--bg);
+}
+#settings-content #row-preset {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+#row-preset .segmented {
+  flex: 1;
+}
+#row-preset .custom[aria-checked='true'] {
+  opacity: 1;
 }
 .look:focus-visible {
   outline-offset: 3px;
@@ -842,6 +676,13 @@
   max-width: 100%;
   min-width: 0;
 }
+/* Keep the model generation visible even when the other pickers shrink. */
+#settings-content :is(#row-rrPreset, #row-dlssPreset) .picker {
+  width: 264px;
+}
+:is(#row-rrPreset, #row-dlssPreset) .choice {
+  font-size: 14px;
+}
 .picker {
   position: relative;
   display: flex;
@@ -990,7 +831,6 @@
   padding: 0 15px;
   border: 0;
   border-radius: 6px;
-  transform: skewX(var(--sk));
   background: var(--surface);
   color: var(--fg);
   box-shadow: none;
@@ -1001,13 +841,12 @@
   background: var(--surface-hover);
 }
 #row-console .seg-btn[aria-checked='true'] {
-  background: var(--slab);
-  color: var(--accent-fg);
+  background: var(--fg);
+  color: var(--bg);
   font-weight: 700;
 }
 #row-console .seg-btn > * {
   display: block;
-  transform: skewX(12deg);
 }
 .console-choice {
   display: flex;
@@ -1032,7 +871,6 @@
   padding: 0;
   overflow: hidden;
   border-radius: 7px;
-  transform: skewX(var(--sk));
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 #row-theme .theme-chip[aria-pressed='true'] {
@@ -1410,7 +1248,6 @@
   width: 38px;
   height: 38px;
   border-radius: 7px;
-  transform: skewX(var(--sk));
   background: var(--surface);
   color: var(--fg-muted);
 }
@@ -1418,7 +1255,6 @@
   width: 18px;
   height: 18px;
   color: inherit;
-  transform: skewX(12deg);
 }
 .fact-item.ok .fact-mark {
   color: var(--ok);
@@ -1526,80 +1362,6 @@
 }
 
 /* ---------------------------------------------------------------- footer */
-.actionbar {
-  height: 70px;
-  min-height: 70px;
-  padding-inline: var(--gutter);
-  gap: 20px;
-  border-top: 1px solid var(--border);
-  background: var(--panel);
-}
-.actionbar .foot-status {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: none;
-  height: auto;
-  margin: 0;
-  padding: 4px 0;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0;
-  border-radius: 4px;
-}
-.foot-status > * {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The version keeps its old place, bottom left on every page. It also checks for updates. */
-.actionbar .rail-update-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  flex: none;
-  width: auto;
-  height: 46px;
-  min-height: 0;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--fg-muted);
-  font: 500 13px/1.35 var(--font-sans);
-  white-space: nowrap;
-}
-.actionbar .rail-update-btn:hover:enabled {
-  background: var(--surface-hover);
-  color: var(--fg);
-}
-.actionbar .rail-update-ver {
-  color: var(--fg);
-  font: 700 14px/1.35 var(--font-sans);
-}
-.actionbar .rail-update-btn.has-update {
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 700;
-}
-.actionbar .has-update .rail-update-ver {
-  color: inherit;
-  font-weight: 600;
-}
-#rail-status-text {
-  color: var(--fg);
-  font: 700 16px/1.3 var(--font-sans);
-}
-#rail-status-detail {
-  color: var(--fg-muted);
-  font: 500 14px/1.4 var(--font-sans);
-}
-#rail-status-detail:empty {
-  display: none;
-}
 .key-hints,
 .key-hints > * {
   display: flex;
@@ -1633,60 +1395,6 @@
 }
 .key-hints kbd:last-of-type {
   margin-inline-end: 6px;
-}
-.actionbar .launch-group {
-  flex: none;
-  gap: 3px;
-  margin-inline-start: 0;
-}
-#topbar-launch,
-#launch-more {
-  height: 48px;
-  min-height: 0;
-  border: 0;
-  border-radius: 7px;
-  transform: skewX(var(--sk));
-  background: var(--slab);
-  color: var(--accent-fg);
-}
-#topbar-launch {
-  width: auto;
-  min-width: 176px;
-  padding: 0 20px;
-  gap: 11px;
-  font:
-    italic 900 23px/1 Archivo,
-    var(--font-sans);
-  font-stretch: 118%;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-#topbar-launch > * {
-  transform: skewX(12deg);
-}
-#topbar-launch svg {
-  width: 22px;
-  height: 22px;
-}
-#launch-more {
-  width: 40px;
-}
-#launch-more svg {
-  transform: skewX(12deg) rotate(180deg);
-}
-#topbar-launch:disabled,
-#launch-more:disabled {
-  background: var(--surface);
-  color: var(--fg-muted);
-}
-#topbar-launch.is-running {
-  background: var(--surface);
-  color: var(--fg);
-  box-shadow: none;
-}
-#topbar-launch.is-running:hover {
-  background: var(--surface-hover);
-  box-shadow: none;
 }
 .action-menu {
   width: min(264px, 92vw);
@@ -1736,7 +1444,7 @@
 }
 
 /* --------------------------------------------------------- small windows */
-@media (max-width: 1000px) {
+@media (max-width: 1160px) {
   .tab-track {
     gap: 20px;
   }
@@ -1776,7 +1484,7 @@
     display: none;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .key-hints {
     display: none;
   }
@@ -1784,7 +1492,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   #canvas .settings-layout,
   .page-cols {
     grid-template-columns: minmax(0, 1fr);
@@ -1805,22 +1513,6 @@
   .look span {
     font-size: 14px;
   }
-  .top.icon-links .brand b {
-    display: none;
-  }
-}
-/* The minimum window at 150% zoom leaves about 547 CSS pixels. */
-@media (max-width: 660px) {
-  .top.icon-links {
-    padding-inline: 10px;
-  }
-  .top.icon-links .brand {
-    margin-inline-end: 0;
-  }
-  .top.icon-links .nv {
-    font-size: 14px;
-    padding-inline: 5px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .slab,
@@ -1829,51 +1521,3 @@
   }
 }
 
-/* ----------------------------------------------------------- NullSQL */
-.brand-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  line-height: 1;
-}
-.brand-by {
-  font: italic 700 10px/1 var(--font-sans);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-  white-space: nowrap;
-}
-.top.compact-links .brand-by {
-  font-size: 9px;
-}
-/* Too many tabs for one line: wrap them on two rows under the window controls. */
-.top.two-rows {
-  height: auto;
-  min-height: 78px;
-  padding-bottom: 6px;
-}
-.nv-break {
-  display: none;
-}
-.top.two-rows .nav {
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  row-gap: 4px;
-  height: auto;
-  overflow: visible;
-  white-space: normal;
-}
-.top.two-rows .nv-break {
-  display: block;
-  flex-basis: 100%;
-  height: 0;
-}
-.top.two-rows .nv {
-  height: 38px;
-}
-.top.two-rows .slab {
-  inset-block: auto;
-  top: 0;
-  height: var(--h, 38px);
-  transform: translate(calc(var(--x, 0px) + 3px), var(--y, 0px)) skewX(var(--sk));
-}

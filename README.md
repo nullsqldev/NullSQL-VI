@@ -1,6 +1,6 @@
 # Vodka-Rework
 
-NullSQL build of Vodka, now on **VODKA 0.9.1**.
+NullSQL build of Vodka, now on **VODKA 0.9.2**.
 
 ## Download
 
@@ -27,5 +27,9 @@ Everything is included, no need to install the official Vodka first.
 - **Overall improvements** across the launcher and the game.
 
 Turn the extras on or off in **Mods → NullSQL extras**.
+
+Final V1 adds a new launcher design, new F2, F9 and F10 menus, and five compute shaders from [Coroq](https://git.gtahub.st/InternalEXE/coroq) v1.5.1.
+
+The in-game extras are in [`nullsql/vise`](nullsql/vise), their licenses and credits in [`nullsql/licenses`](nullsql/licenses).
 
 Based on [skuza/vodka](https://git.vodka.build/skuza/vodka).

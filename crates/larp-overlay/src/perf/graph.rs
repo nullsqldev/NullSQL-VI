@@ -2,7 +2,7 @@ use super::PerfView;
 use super::draw::{left, low, right};
 use super::layout::{CAPTION, LABEL, PAD, ROW, VALUE};
 use crate::text::{Face, TextStyle, fit};
-use crate::{Canvas, Point, Rect, Rgb, Theme};
+use crate::{Canvas, Rect, Rgb, Theme};
 
 const STYLE: TextStyle = TextStyle::new(Face::SemiBold, 12.0);
 const AXIS: f32 = 40.0;
@@ -46,44 +46,6 @@ fn trace(frames: &[f32], width: f32) -> (Vec<f32>, f32) {
         samples.truncate(buckets);
     }
     (samples, threshold)
-}
-
-struct Spike {
-    first: usize,
-    last: usize,
-}
-
-fn peaks(samples: &[f32], threshold: f32) -> Vec<Spike> {
-    let mut spikes = Vec::new();
-    let mut i = 0;
-    while i < samples.len() {
-        if samples[i] > threshold {
-            let first = i;
-            while i + 1 < samples.len() && samples[i + 1] > threshold {
-                i += 1;
-            }
-            spikes.push(Spike { first, last: i });
-        }
-        i += 1;
-    }
-    spikes
-}
-
-fn cap(points: &[Point], spike: &Spike, base: f32) -> Vec<Point> {
-    let crossing = |a: Point, b: Point| {
-        // Subpixel differences can round to the same screen coordinate.
-        let fraction = if a.y == b.y { 0.5 } else { (base - a.y) / (b.y - a.y) };
-        Point::new(a.x + (b.x - a.x) * fraction, base)
-    };
-    let mut path = Vec::with_capacity(spike.last - spike.first + 5);
-    if spike.first > 0 {
-        path.push(crossing(points[spike.first - 1], points[spike.first]));
-    }
-    path.extend_from_slice(&points[spike.first..=spike.last]);
-    if spike.last + 1 < points.len() {
-        path.push(crossing(points[spike.last], points[spike.last + 1]));
-    }
-    path
 }
 
 fn caption(c: &mut Canvas, t: &Theme, r: Rect, view: &PerfView) {
@@ -134,31 +96,22 @@ pub(super) fn draw(c: &mut Canvas, t: &Theme, r: Rect, view: &PerfView) {
     if samples.len() < 2 {
         return;
     }
-    // Leave room for the panel outline and the half-width of an edge spike.
+    // Each sample is a column of light, inside the panel's outline.
     let inset = 2.0;
-    let points: Vec<_> = samples.iter().enumerate().map(|(i, &v)| {
-        let x = plot.x + inset + i as f32 / (samples.len() - 1) as f32 * (plot.width - 2.0 * inset);
-        Point::new(x, y(v))
-    }).collect();
+    let last = (samples.len() - 1) as f32;
+    let width = ((plot.width - 2.0 * inset) / last * 0.5).clamp(1.5, 4.0);
+    let pitch = (plot.width - 2.0 * inset - width) / last;
+    let spike = spike_color(t);
+    let foot = t.panel.mix(t.accent, 0.45);
     c.clipped(plot, |c| {
-        let mut fill = points.clone();
-        fill.push(Point::new(plot.right() - inset, plot.bottom()));
-        fill.push(Point::new(plot.x + inset, plot.bottom()));
-        c.polygon(&fill, t.panel.mix(t.accent, 0.2));
-        c.line(&points, 1.8, t.accent);
-
-        let color = spike_color(t);
-        let base = y(threshold);
-        for spike in peaks(&samples, threshold) {
-            let mut path = cap(&points, &spike, base);
-            let n = path.len();
-            // Close the fill at the threshold even for a spike at either edge.
-            path.push(Point::new(path[n - 1].x, base));
-            path.push(Point::new(path[0].x, base));
-            c.polygon(&path, t.panel.mix(color, 0.30));
-            c.clipped(Rect::new(plot.x, plot.y, plot.width, base - plot.y), |c| {
-                c.line(&path[..n], 2.0, color);
-            });
+        for (i, &v) in samples.iter().enumerate() {
+            let top = y(v);
+            let bar = Rect::new(plot.x + inset + i as f32 * pitch, top, width, plot.bottom() - top);
+            if v > threshold {
+                c.beam(bar, spike, spike);
+            } else {
+                c.beam(bar, t.fg.mix(t.accent, 0.25), foot);
+            }
         }
     });
 }
@@ -217,29 +170,16 @@ mod tests {
         assert!(samples.contains(&31.0));
         // Non-spike buckets average the 8/8/8/24 jitter smoothly to ~12 ms instead of 24 ms sawtooth.
         assert!((samples[5] - 12.0).abs() < 1.5, "got {}", samples[5]);
-        assert_eq!(peaks(&samples, threshold).len(), 3);
+        assert_eq!(samples.iter().filter(|&&v| v > threshold).count(), 3);
         assert_eq!(trace(&[20.0, 30.0, 25.0, 40.0], 4.0).1, 41.25);
-    }
-
-    #[test]
-    fn caps_interpolate_both_slopes_and_stop_at_plot_edges() {
-        let samples = [40.0, 20.0, 50.0, 10.0, 30.0, 40.0, 45.0, 35.0, 20.0, 40.0];
-        let points: Vec<_> = samples.iter().enumerate().map(|(i, v)| Point::new(i as f32 * 12.0, 50.0 - v)).collect();
-        let spikes = peaks(&samples, 30.0);
-        assert_eq!(spikes.len(), 4);
-        assert_eq!(cap(&points, &spikes[0], 20.0), [points[0], Point::new(6.0, 20.0)]);
-        assert_eq!(cap(&points, &spikes[1], 20.0), [Point::new(16.0, 20.0), points[2], Point::new(30.0, 20.0)]);
-        assert_eq!(cap(&points, &spikes[2], 20.0), [
-            points[4], points[5], points[6], points[7], Point::new(88.0, 20.0),
-        ]);
-        assert_eq!(cap(&points, &spikes[3], 20.0), [Point::new(102.0, 20.0), points[9]]);
     }
 
     #[test]
     fn a_frame_exactly_at_the_relative_threshold_is_not_a_spike() {
         let mut samples = [28.0; 120];
         samples[1] = 42.0;
-        assert!(peaks(&samples, trace(&samples, 280.0).1).is_empty());
+        let threshold = trace(&samples, 280.0).1;
+        assert!(samples.iter().all(|&v| v <= threshold));
     }
 
     #[test]
@@ -257,6 +197,9 @@ mod tests {
         for row in plot.take(81) {
             assert!(row[..130].iter().chain(&row[151..]).all(|&pixel| pixel == theme.panel.0));
         }
-        assert_eq!(picture.pixels[(CAPTION as usize + 86) * 281 + 20], theme.panel.mix(theme.accent, 0.2).0);
+        // The ordinary columns light up below it, with gaps between them.
+        let row = &picture.pixels[(CAPTION as usize + 90) * 281..][2..130];
+        let lit = row.iter().filter(|&&pixel| pixel != theme.panel.0).count();
+        assert!((40..110).contains(&lit), "{lit} of 128 pixels");
     }
 }

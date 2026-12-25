@@ -1,6 +1,6 @@
 use super::layout::*;
 use super::*;
-use crate::{text::measure, widgets, Rect};
+use crate::{text::fit, widgets, Rect};
 
 fn setting(label: &str, control: Control) -> Row {
     Row::Setting(Setting { label: label.into(), control, changed: false, tag: None })
@@ -25,7 +25,7 @@ fn page() -> SettingsView {
     rows.extend(vec![setting("Sun shadows", Control::Switch(true)); 12]);
     SettingsView {
         version: "0.7.8".into(),
-        tabs: ["Graphics", "Display", "Controls", "Key bindings", "Advanced"].map(String::from).into(),
+        tabs: ["Graphics", "Display", "Controls", "Key bindings", "Controller", "Advanced"].map(String::from).into(),
         tab: 0,
         limiter: None,
         fps: None,
@@ -53,21 +53,53 @@ fn control(view: &SettingsView, index: usize) -> Rect {
     control_rect(&setting.control, row.center().y)
 }
 
+/// The menu has no tab bar that scrolls: every tab, so also the open one, is
+/// whole in it, at every size of the menu, as the whole panel is scaled.
+#[test]
+fn every_tab_is_whole_above_the_memory() {
+    let mut view = page();
+    view.tabs.push("DualSense".into());
+    for count in [5, 7, 12] {
+        view.tabs.resize(count, "Key bindings".into());
+        let mut bottom = LOGO.bottom();
+        for (i, rect) in tabs(&view) {
+            assert!(rect.y >= bottom && rect.bottom() <= VRAM.y && rect.height >= 24.0);
+            assert!(rect.x >= RAIL.x && rect.right() <= RAIL.right());
+            let room = rect.width - TAB_NAME - 6.0;
+            assert_eq!(fit(&view.tabs[i], TAB, room), view.tabs[i]);
+            bottom = rect.bottom();
+        }
+    }
+}
+
+/// A row of controller buttons is as wide as its pictures, says so when it has
+/// none or listens, and is pressed like a key.
+#[test]
+fn a_pad_row_shows_its_buttons_and_is_pressed_like_a_key() {
+    let row = |buttons: Vec<u8>, listening: bool| Control::Pad { buttons, look: PadLook::PlayStation, listening };
+    let one = control_rect(&row(vec![0], false), 100.0);
+    let three = control_rect(&row(vec![0, 1, 2], false), 100.0);
+    assert!(three.width >= one.width);
+    assert_eq!(pad_text(&[], false), "None");
+    assert_eq!(pad_text(&[3], true), "Press a button");
+    assert_eq!(pad_text(&[3], false), "");
+    let mut view = page();
+    view.rows[1] = setting("Jump", row(vec![2], false));
+    let rect = control(&view, 1);
+    assert!(matches!(target(&view, rect.center()), Some(Target::Press(1))));
+}
+
 #[test]
 fn pointer_hits_controls_before_their_rows() {
     let view = page();
-    let mut right = LOGO.right();
     for (i, rect) in tabs(&view) {
-        assert!(rect.x >= right && rect.right() <= CLOSE.x);
-        assert!(measure(&view.tabs[i], TAB) <= rect.inset(5.0).width);
         assert_eq!(view.target(rect.center()), Some(Target::Tab(i)));
-        right = rect.right();
     }
     let step = widgets::stepper_parts(control(&view, 1));
     let card = InfoCard::new(&view);
     assert_eq!(card.about.len(), 8);
     assert_eq!(card.fact_count, view.info.facts.len());
-    assert!(card.rect.y > VRAM.bottom());
+    assert!(card.rect.y > LEAD.bottom() && card.rect.x > TRACK.right());
     assert!(card.rect.bottom() < FOOT.y);
     assert!(card.rect.contains(card.reset.unwrap().center()));
     for (bounds, expected) in [
@@ -99,9 +131,11 @@ fn long_values_leave_room_for_the_label_tag_and_dot() {
         tag: Some("Environment".into()),
     };
     let bounds = control_rect(&setting.control, 0.0);
-    assert_eq!(label(&setting, bounds).text, setting.label);
+    for style in [LABEL, LABEL_SELECTED] {
+        assert_eq!(label(&setting, bounds, style).text, setting.label);
+    }
     setting.label = setting.label.repeat(4);
-    let shortened = label(&setting, bounds);
+    let shortened = label(&setting, bounds, LABEL);
     assert!(shortened.text.ends_with('…'));
     assert!(shortened.tag.unwrap().right() < shortened.dot.unwrap().x);
     assert!(shortened.dot.unwrap().x + DOT_RADIUS < bounds.x);

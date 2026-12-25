@@ -196,6 +196,17 @@ impl Canvas {
         self.draw_rect(rect, radius, 0.0, 0.0, colour, colour, 255);
     }
 
+    /// A card shaded from `top` to `bottom`, at the panel's opacity.
+    pub fn shaded(&mut self, rect: Rect, radius: f32, top: Rgb, bottom: Rgb) {
+        let [top, bottom] = [top, bottom].map(|colour| Rgb(premultiply(colour, self.opacity)));
+        self.draw_rect(rect, radius, 0.0, 0.0, top, bottom, self.opacity);
+    }
+
+    /// An opaque bar shaded from `top` to `bottom`.
+    pub fn beam(&mut self, rect: Rect, top: Rgb, bottom: Rgb) {
+        self.draw_rect(rect, 0.0, 0.0, 0.0, top, bottom, 255);
+    }
+
     /// A line `width` thick just inside the rectangle's edge.
     pub fn outline(&mut self, rect: Rect, radius: f32, width: f32, colour: Rgb) {
         if width.is_finite() && width > 0.0 {

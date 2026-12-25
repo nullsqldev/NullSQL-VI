@@ -1,0 +1,12 @@
+Coroq - hand-written compute shaders
+Copyright (C) 2026 the Coroq contributors
+License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+Source: https://git.gtahub.st/InternalEXE/coroq (release v1.5.1, engine/shaders/by-hand)
+
+Used in the folder "shaders/replace":
+  2dc364df5d3278b8, 34fb51b8a0312e82, 940c2635dc1312f4,
+  cf7a9d328289d2a8, f0c91b4d2578f5bf (compute)
+
+Changes made on 2026-12-25: the table views were moved from register
+space4 to space2, then the shaders were compiled again with dxc (cs_6_6, -O3).
+The modified sources are in the same folder.

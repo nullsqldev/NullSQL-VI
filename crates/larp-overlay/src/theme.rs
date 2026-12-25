@@ -26,7 +26,7 @@ impl Rgb {
         0.2126 * r + 0.7152 * g + 0.0722 * b
     }
 
-    fn contrast(self, other: Self) -> f64 {
+    pub(crate) fn contrast(self, other: Self) -> f64 {
         let (a, b) = (self.luminance(), other.luminance());
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
@@ -275,7 +275,26 @@ impl Theme {
     /// The launcher sends `ember;accent=#f97316;...`. A named preset resets
     /// the palette. Apply overrides before choosing text for the coloured fills.
     pub fn parse(spec: &str) -> Self {
-        let mut theme = Self::NULLSQL;
+        Self::parse_from(spec, Self::NULLSQL)
+    }
+
+    /// Mouse prompts have a fixed white shell and black outline. Start with
+    /// violet when no palette was supplied, then apply the same preset resets
+    /// and overrides as the panels. Monochrome defaults are near black or
+    /// white, but a contrasting custom accent on those themes still wins.
+    pub fn prompt_accent(spec: &str) -> Rgb {
+        const FALLBACK: Rgb = Rgb::hex(0xff3ea5);
+        let accent = Self::parse_from(spec, Self::NULLSQL).accent;
+        // Keep Ocean (about 1.65:1 against white) while excluding colours
+        // that disappear into either of the two fixed surfaces.
+        if accent.contrast(Rgb::hex(0)) < 1.5 || accent.contrast(Rgb::hex(0xffffff)) < 1.5 {
+            FALLBACK
+        } else {
+            accent
+        }
+    }
+
+    fn parse_from(spec: &str, mut theme: Self) -> Self {
         for part in spec.split(';') {
             let (key, value) = part.split_once('=').unwrap_or(("preset", part));
             let value = value.trim();
@@ -380,6 +399,35 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn mouse_accents_follow_the_last_preset_and_valid_overrides() {
+        for (spec, expected) in [
+            ("ember", 0xa855f7),
+            ("vice", 0xff4d8d),
+            ("ocean", 0x18e0d0),
+            ("leonida", 0xff9442),
+            ("preset = INK ; Accent = #12aBcD ; fg=#abc123", 0x12abcd),
+            ("accent=123456", 0x123456),
+            ("", 0xa855f7),
+            ("unknown", 0xa855f7),
+            ("accent=#xyzxyz", 0xa855f7),
+            ("obsidian", 0xa855f7),
+            ("ink", 0xa855f7),
+            ("vice;accent=#00aacc;ember", 0xa855f7),
+            ("ocean;accent=#bad;unknown", 0x18e0d0),
+            ("vice;accent=#00aacc;accent=#aa4488;accent=oops", 0xaa4488),
+        ] {
+            assert_eq!(Theme::prompt_accent(spec), Rgb::hex(expected), "{spec}");
+        }
+        for spec in [
+            "zinc", "paper", "chalk",
+            "accent=#00aacc;preset=paper", "vice;accent=#fefefe", "ocean;accent=#010101",
+        ] {
+            assert_eq!(Theme::prompt_accent(spec), Rgb::hex(0xff3ea5), "{spec}");
+        }
+        assert_eq!(Theme::parse(""), Theme::NULLSQL);
     }
 
     #[test]

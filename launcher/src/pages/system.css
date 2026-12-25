@@ -147,9 +147,7 @@
 .setup-review .review-diff h3 {
   font-size: 12px;
   font-weight: 650;
-  color: var(--fg-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--fg-muted);
 }
 .setup-review .review-lines {
   margin-top: 6px;
@@ -172,7 +170,6 @@
 .setup-review .review-empty {
   margin-top: 6px;
   font-size: 13px;
-  font-style: italic;
   color: var(--fg-muted);
 }
 .setup-review .review-caption {
